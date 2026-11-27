@@ -256,6 +256,10 @@ def build_block(
                 cells = [getter(m) for w in words for m in w.get(Morph)]
             else:
                 joiner = _MORPH_JOINER[spec.base]
-                cells = [joiner.join(getter(m) for m in w.get(Morph)) for w in words]
+                cells = []
+                for w in words:
+                    values = [getter(m) for m in w.get(Morph)]
+                    # no value at all: "_", not "-" or "----" (empty values joined)
+                    cells.append(joiner.join(values) if any(values) else "")
             lines.append(IgtLine(spec, [cell(c) for c in cells]))
     return IgtBlock(view, metadata, lines)

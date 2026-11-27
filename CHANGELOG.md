@@ -20,6 +20,8 @@
   `timestamp` tuple; words have `txt` and `id` properties.
 - Plain text: punctuation words (FLEx `<item type="punct">`) are written in the `-W` line
   instead of `_` (`FieldMapping.word_punct_field`); the CoNLL-U `# text` comment includes them too.
+- Plain text, igtmarkdown: a word-aligned cell whose morphs all lack the value is `_`, not
+  the joiners alone (`-`, `----`).
 - Plain text: an empty or blank translation is written `-T: _`, and translations are written
   with single spaces, without leading spaces.
 - Plain text: whitespace inside a cell (e.g. the FLEx part of speech `n  (o)`, a gloss
@@ -64,4 +66,7 @@
   - a pandoc Lua filter (`python -m igtcorpus.pandoc` prints its path) that renders the files
     as aligned interlinear examples.
 - CLI: `--sentence-text-field`.
+- CLI: `-l`/`-m` default to the most frequent language of the morph forms and glosses
+  (`fields.detect_languages`). Warnings are given for mapped properties that the document
+  lacks, naming the same property in other languages (`fields.check_fields`).
 - CLI: per-column field options, `--log-file`, `--word-ranges`, `--pos-column`, `--align`.

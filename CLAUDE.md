@@ -94,7 +94,8 @@ igtc -i in.xml -o outdir -f emeld -t conll -l tww -m en   # conll/plain: output 
 emeld summary in.xml
 ```
 
-For `conll`, `plain` and `igtmarkdown`, `-l` and `-m` build a `FieldMapping.flex(olang, mlang)`, and each field
+For `conll`, `plain` and `igtmarkdown`, `-l` and `-m` (detected with `fields.detect_languages` when not
+given; `fields.check_fields` reports mapped properties the document lacks) build a `FieldMapping.flex(olang, mlang)`, and each field
 can be overridden with `--*-field` (see `igtc -h`). CoNLL-U puts the POS in XPOS by default.
 
 ## Conventions

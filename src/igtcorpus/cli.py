@@ -11,8 +11,9 @@ from pathlib import Path
 from xml.sax import SAXException
 
 from igtcorpus import formats
+from igtcorpus.corpusobj import Corpus
 from igtcorpus.errors import IgtError
-from igtcorpus.fields import FieldMapping
+from igtcorpus.fields import FieldMapping, FieldProblem, check_fields, detect_languages
 
 LOGGER = logging.getLogger("igtcorpus")
 
@@ -59,8 +60,46 @@ def _check_readable(parser: argparse.ArgumentParser, path: str, allow_dir: bool 
         parser.error(f"{path} is not a readable {kind}")
 
 
-def _field_mapping(args: argparse.Namespace) -> FieldMapping:
-    fields = FieldMapping.flex(args.olanguage or None, args.mlanguage or None)
+def _languages(args: argparse.Namespace, corpus: Corpus) -> tuple[str | None, str | None]:
+    """-l and -m, detected from the corpus when not given."""
+    olang, mlang = args.olanguage or None, args.mlanguage or None
+    if olang is None or mlang is None:
+        detected_o, detected_m = detect_languages(corpus)
+        guessed = []
+        if olang is None and detected_o:
+            olang = detected_o
+            guessed.append(f"-l {olang}")
+        if mlang is None and detected_m:
+            mlang = detected_m
+            guessed.append(f"-m {mlang}")
+        if guessed:
+            LOGGER.warning(
+                "Using %s, detected from the document (give -l/-m to choose)", " ".join(guessed)
+            )
+    return olang, mlang
+
+
+def _report_field_problems(problems: list[FieldProblem]) -> None:
+    """Warn about the fields of the mapping missing from the document: one warning per
+    likely language mistake, one line for the fields the document does not have."""
+    for p in problems:
+        if p.similar:
+            LOGGER.warning("%s: check -l, -m or --%s", p, p.attribute.replace("_", "-"))
+    absent = [p for p in problems if not p.similar]
+    if absent:
+        LOGGER.warning(
+            "The document has no %s: these lines will be empty (see the --*-field options)",
+            ", ".join(
+                f"{p.key!r} ({p.attribute.removesuffix('_field').replace('_', ' ')})"
+                for p in absent
+            ),
+        )
+
+
+def _field_mapping(
+    args: argparse.Namespace, olang: str | None = None, mlang: str | None = None
+) -> FieldMapping:
+    fields = FieldMapping.flex(olang, mlang)
     overrides = {
         attr: getattr(args, attr)
         for attr in _FIELD_OPTIONS.values()
@@ -120,8 +159,20 @@ def igtc_parser() -> argparse.ArgumentParser:
         "Property names default to the FLEx export conventions built from -l and -m "
         "(e.g. txt_<l>, cf_<l>, gls_<m>, msa_<m>); each one can be overridden.",
     )
-    text.add_argument("--olanguage", "-l", default="", help="object language code (e.g. tww)")
-    text.add_argument("--mlanguage", "-m", default="", help="meta-language code (e.g. en)")
+    text.add_argument(
+        "--olanguage",
+        "-l",
+        default="",
+        help="object language code (e.g. tww); default: the most frequent language of the "
+        "morph forms",
+    )
+    text.add_argument(
+        "--mlanguage",
+        "-m",
+        default="",
+        help="meta-language code (e.g. en); default: the most frequent language of the "
+        "morph glosses",
+    )
     for option, attr in _FIELD_OPTIONS.items():
         text.add_argument(f"--{option}", dest=attr, metavar="PROPERTY", default=None)
     text.add_argument(
@@ -181,11 +232,15 @@ def igtc(argv: Sequence[str] | None = None) -> int:
     )
     try:
         corpus = formats.read(args.fromformat, args.input)
+        fields = None
+        if formats.canonical(args.toformat) in formats.DIRECTORY_OUTPUT:
+            fields = _field_mapping(args, *_languages(args, corpus))
+            _report_field_problems(check_fields(corpus, fields))
         formats.write(
             args.toformat,
             corpus,
             args.output,
-            fields=_field_mapping(args),
+            fields=fields,
             word_ranges=args.word_ranges,
             pos_column=args.pos_column,
             align=args.align,

@@ -99,6 +99,11 @@ meta-language (`-m`, e.g. `en`):
 | part of speech | `msa_<m>` |
 | gloss (MISC `Gloss=` in CoNLL-U) | `gls_<m>` |
 
+When `-l` or `-m` is not given, it is detected from the document: the most frequent
+language of the morph forms (`txt`) and of the morph glosses (`gls`). igtc says which
+languages it chose. It also warns when a property it needs is not in the document,
+for example `no morph has the property 'gls_fr' … the document has gls_en (502)`.
+
 Each one can be overridden: `--text-id-field`, `--text-name-field`,
 `--sentence-id-field`, `--sentence-text-field`, `--sentence-ft-field`, `--word-txt-field`,
 `--morph-txt-field`, `--morph-lemma-field`, `--homonym-field`,

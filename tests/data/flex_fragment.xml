@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<document version="2">
+  <interlinear-text guid="1ed11e29-4003-47ed-b170-02b08bbac542">
+    <item type="title-abbreviation" lang="en">2019.III.106</item>
+    <paragraphs>
+      <paragraph>
+        <phrases>
+          <word><words>
+              <word><item type="txt" lang="tww">a</item><item type="gls" lang="en">1SG</item><item type="pos" lang="en">v</item><morphemes>
+                  <morph type="stem" guid="d7f713e8-e8cf-11d3-9764-00c04f186933">
+                    <item type="txt" lang="tww">a</item>
+                    <item type="cf" lang="tww">a</item>
+                    <item type="hn" lang="tww">2</item>
+                    <item type="gls" lang="en">1SG</item>
+                    <item type="msa" lang="en">pers</item>
+                  </morph>
+                </morphemes></word>
+              <word><item type="txt" lang="tww">seneuale</item><item type="gls" lang="en">naked?</item><item type="pos" lang="en">adv</item><morphemes>
+                  <morph type="stem" guid="d7f713e8-e8cf-11d3-9764-00c04f186933">
+                    <item type="txt" lang="tww">seneu</item>
+                    <item type="cf" lang="tww">senia</item>
+                    <item type="gls" lang="en">naked?</item>
+                    <item type="msa" lang="en">?</item>
+                  </morph>
+                  <morph type="suffix" guid="d7f713dd-e8cf-11d3-9764-00c04f186933">
+                    <item type="txt" lang="tww">-ale</item>
+                    <item type="cf" lang="tww">-ale</item>
+                    <item type="gls" lang="en">-ADVLZ</item>
+                    <item type="msa" lang="en">adj&gt;adv</item>
+                  </morph>
+                </morphemes></word>
+              <word><item type="punct" lang="tww">.</item></word>
+          </words></word>
+        </phrases>
+      </paragraph>
+    </paragraphs>
+  </interlinear-text>
+</document>

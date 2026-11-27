@@ -10,11 +10,21 @@ from __future__ import annotations
 
 import logging
 import re
+from collections import Counter
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 
-from igtcorpus.corpusobj import Corpus, Morph, Paragraph, Properties, Sentence, Text, Word
-from igtcorpus.keys import make_key
+from igtcorpus.corpusobj import (
+    Corpus,
+    LingUnit,
+    Morph,
+    Paragraph,
+    Properties,
+    Sentence,
+    Text,
+    Word,
+)
+from igtcorpus.keys import make_key, split_key
 
 LOGGER = logging.getLogger(__name__)
 
@@ -188,3 +198,94 @@ def safe_filename(name: str) -> str:
 def one_line(value: str) -> str:
     """Replace tabs and line breaks by spaces (they would break line-based formats)."""
     return " ".join(value.split()) if any(c in value for c in "\t\r\n") else value
+
+
+# ---------------------------------------------------------------- languages and checks
+
+
+def language_counts(corpus: Corpus, level: type[LingUnit], type_: str) -> Counter[str]:
+    """How many units of ``level`` have an item ``type_`` in each language (``""``: none)."""
+    counts: Counter[str] = Counter()
+    for unit in corpus.iter_units(level):
+        langs = {lang for t, lang in map(split_key, unit.properties) if t == type_}
+        counts.update(langs)
+    return counts
+
+
+def detect_languages(corpus: Corpus) -> tuple[str | None, str | None]:
+    """Guess the object and meta-languages of a corpus: the most frequent language of
+    the morph forms (``txt``) and of the morph glosses (``gls``), falling back on the
+    words. ``None`` when the items have no language (e.g. ELAN corpora)."""
+
+    def most_common(type_: str) -> str | None:
+        for level in (Morph, Word):
+            counts = language_counts(corpus, level, type_)
+            if counts:
+                return counts.most_common(1)[0][0] or None
+        return None
+
+    return most_common("txt"), most_common("gls")
+
+
+_CHECKED_FIELDS: tuple[tuple[str, type[LingUnit], bool], ...] = (
+    # (attribute, level, required): optional fields are only reported when the
+    # document has the same item in another language (a likely -l/-m mistake)
+    ("text_id_field", Text, False),
+    ("text_name_field", Text, False),
+    ("sentence_id_field", Sentence, False),
+    ("sentence_text_field", Sentence, False),
+    ("sentence_ft_field", Sentence, True),
+    ("word_txt_field", Word, False),
+    ("word_punct_field", Word, False),
+    ("morph_txt_field", Morph, True),
+    ("morph_lemma_field", Morph, True),
+    ("homonym_field", Morph, False),
+    ("morph_pos_field", Morph, True),
+    ("morph_gloss_field", Morph, True),
+)
+
+
+@dataclass(frozen=True)
+class FieldProblem:
+    """A property of a :class:`FieldMapping` that no unit of the corpus has."""
+
+    attribute: str
+    """The :class:`FieldMapping` attribute, e.g. ``morph_gloss_field``."""
+    key: str
+    level: type[LingUnit]
+    similar: tuple[tuple[str, int], ...]
+    """Properties of the same type in other languages, with their number of units."""
+
+    def __str__(self) -> str:
+        msg = f"no {self.level.__name__.lower()} has the property {self.key!r} ({self.attribute})"
+        if self.similar:
+            msg += "; the document has " + ", ".join(f"{k} ({n})" for k, n in self.similar)
+        return msg
+
+
+def check_fields(corpus: Corpus, fields: FieldMapping) -> list[FieldProblem]:
+    """Properties of a field mapping that no unit of the corpus has.
+
+    Each problem lists the properties of the same type in other languages (``gls_en``,
+    ``gls_tpi`` for ``gls``), which usually means that the object or meta-language is
+    wrong or missing. Optional fields (ids, titles, homonyms, punctuation…) are only
+    reported when such properties exist.
+    """
+    keys: dict[type[LingUnit], Counter[str]] = {}
+    for level in {lvl for _, lvl, _ in _CHECKED_FIELDS}:
+        keys[level] = Counter(k for u in corpus.iter_units(level) for k in u.properties)
+    problems = []
+    for attr, level, required in _CHECKED_FIELDS:
+        key = getattr(fields, attr)
+        if key is None or keys[level][key]:
+            continue
+        type_ = split_key(key)[0]
+        similar = tuple(
+            sorted(
+                ((k, n) for k, n in keys[level].items() if split_key(k)[0] == type_),
+                key=lambda kn: -kn[1],
+            )
+        )
+        if similar or required:
+            problems.append(FieldProblem(attr, key, level, similar))
+    return problems

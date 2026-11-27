@@ -116,3 +116,15 @@ def test_punctuation_word_form():
     assert word_form(Word({"punct_tww": ","}, []), fields) == ","
     assert word_form(Word({"punct": "."}, []), FieldMapping()) == "."
     assert word_form(Word({}, []), fields) == ""
+
+
+def test_word_aligned_cell_without_values_is_empty():
+    """A word whose morphs all lack the value is "_", not the joiners alone ("-")."""
+    v = view()
+    for m in v.sentence.iter_units(Morph):
+        del m.properties["msa_en"]
+    m = list(v.sentence.iter_units(Morph))[2]
+    del m.properties["gls_en"]
+    block = build_block(v, FieldMapping.flex("tww", "en"))
+    assert cells(block, "s:m") == ["_", "_"]
+    assert cells(block, "g:m") == ["1SG", "pig-"]  # partly empty: kept as is
