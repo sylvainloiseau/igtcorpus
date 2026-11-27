@@ -1,26 +1,29 @@
+"""Draft abstract interface for a corpus (work in progress, not used yet)."""
+
+from __future__ import annotations
+
 from abc import ABC, abstractmethod
-from typing import List, Tuple
+
 
 class IGTCorpus(ABC):
-
     @abstractmethod
-    def object_languages(self) -> List[str]:
+    def object_languages(self) -> list[str]:
         pass
 
     @abstractmethod
-    def meta_languages(self) -> List[str]:
+    def meta_languages(self) -> list[str]:
         pass
 
     @abstractmethod
-    def get_fields(self, level) -> List[Tuple[str, str]]:
+    def get_fields(self, level) -> list[tuple[str, str]]:
         pass
 
     @abstractmethod
-    def get_forms(self, level, field) -> List[str]:
+    def get_forms(self, level, field) -> list[str]:
         pass
 
     @abstractmethod
-    def get_distinct_forms(self, level, field) -> List[str]:
+    def get_distinct_forms(self, level, field) -> list[str]:
         pass
 
     @abstractmethod
@@ -28,5 +31,5 @@ class IGTCorpus(ABC):
         pass
 
     @abstractmethod
-    def get_unit_by_id(self, level, id) -> IGTCorpus:
+    def get_unit_by_id(self, level, unit_id) -> IGTCorpus:
         pass

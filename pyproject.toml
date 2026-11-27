@@ -38,8 +38,8 @@ Homepage = "https://github.com/sylvainloiseau/igt-tools"
 "Bug Tracker" = "https://github.com/sylvainloiseau/igt-tools/issues"
 
 [project.scripts]
-igtc = "igtcorpus.cli:igtc"
-emeld = "igtcorpus.cli:emeld"
+igtc = "igtcorpus.cli:main_igtc"
+emeld = "igtcorpus.cli:main_emeld"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -54,6 +54,8 @@ addopts = "-ra"
 [tool.mypy]
 python_version = "3.10"
 files = ["src/igtcorpus"]
+# rdf.py is an unfinished experiment (Ligt RDF export)
+exclude = ["src/igtcorpus/rdf\\.py$"]
 warn_unused_ignores = true
 warn_redundant_casts = true
 check_untyped_defs = true
@@ -66,6 +68,7 @@ ignore_missing_imports = true
 line-length = 100
 target-version = "py310"
 src = ["src", "tests"]
+extend-exclude = ["src/igtcorpus/rdf.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "A"]

@@ -1,188 +1,211 @@
+"""Command line interface: ``igtc`` (conversion) and ``emeld`` (EMELD utilities)."""
+
+from __future__ import annotations
+
 import argparse
-import sys
-import os
-from typing import List
+import dataclasses
 import logging
+import sys
+from collections.abc import Sequence
 from pathlib import Path
-from igtcorpus.elan import ElanCorpoAfr
-from igtcorpus.corpusobj import Corpus
-from igtcorpus.emeld import Emeld
-from igtcorpus.emeld_reader import EmeldReader, EmeldSpecDict, LevelSpec
-from igtcorpus.emeld_json import EmeldJson
-from igtcorpus.grewjson import GrewJson
-from igtcorpus.conll import Conll
-from igtcorpus.plaintext import PlainText
+from xml.sax import SAXException
 
-LOGGER = logging.getLogger(__name__)
-LOGGER.addHandler(logging.FileHandler(os.path.expanduser(Path("~/.igtc.log")), mode="w"))
+from igtcorpus import formats
+from igtcorpus.errors import IgtError
+from igtcorpus.fields import FieldMapping
 
+LOGGER = logging.getLogger("igtcorpus")
 
-def _igtc_callback(arg: argparse.Namespace) -> None:
-    i = arg.input
-    o = arg.output
-    t = arg.toformat
-    f = arg.fromformat
-    corpus: Corpus
-    if f == "emeld":
-        corpus = Emeld.read(i)
-    elif f == "elan":
-        corpus = ElanCorpoAfr.read(i)
-    elif f == "json":
-        corpus = EmeldJson.read(i)
-    else:
-        raise _exit_with_error_msg(f"Unsupported input format: {f}")
-
-    if t == "emeld":
-        Emeld.write(corpus, o)
-    elif t == "grewjson":
-        GrewJson.write(corpus, o)
-    elif t == "json":
-        EmeldJson.write(corpus, o)
-    elif t == "conll":
-        morph_txt_field="txt"
-        morph_lemma_field="cf"
-        homonym_field = "hn"
-        if arg.olanguage:
-            morph_txt_field=morph_txt_field + "." + arg.olanguage
-            morph_lemma_field=morph_lemma_field + "." + arg.olanguage
-            homonym_field=homonym_field + "." + arg.olanguage
-
-        sentence_ft_field="gls"
-        morph_pos_field="msa"
-        morph_extra_field_str = "gls"
-        if arg.mlanguage:
-            sentence_ft_field=sentence_ft_field + "." + arg.mlanguage
-            morph_pos_field=morph_pos_field + "." + arg.mlanguage
-            morph_extra_field_str = morph_extra_field_str + "." + arg.mlanguage
-
-        Conll.write(corpus, o,
-                text_name_field="title.en",
-                text_id_field="title-abbreviation.en",
-                morph_txt_field=morph_txt_field,
-                sentence_ft_field=sentence_ft_field,
-                morph_lemma_field=morph_lemma_field,
-                homonym_field=homonym_field,
-                #sentence_extra_field:List[str]=[],
-                sentence_id_field="segnum.fr",
-                morph_pos_field=morph_pos_field,
-                morph_extra_field = [("Gloss", morph_extra_field_str)]
-                )
-    elif t == "plain":
-        morph_txt_field="txt"
-        morph_lemma_field="cf"
-        homonym_field = "hn"
-        if arg.olanguage:
-            morph_txt_field=morph_txt_field + "." + arg.olanguage
-            morph_lemma_field=morph_lemma_field + "." + arg.olanguage
-            homonym_field=homonym_field + "." + arg.olanguage
-
-        sentence_ft_field="gls"
-        morph_pos_field="msa"
-        morph_extra_field_str = "gls"
-        if arg.mlanguage:
-            sentence_ft_field=sentence_ft_field + "." + arg.mlanguage
-            morph_pos_field=morph_pos_field + "." + arg.mlanguage
-            morph_extra_field_str = morph_extra_field_str + "." + arg.mlanguage
-
-        PlainText.write(corpus, o,
-                text_name_field="title.en",
-                text_id_field="title-abbreviation.en",
-                morph_txt_field=morph_txt_field,
-                sentence_ft_field=sentence_ft_field,
-                morph_lemma_field=morph_lemma_field,
-                homonym_field=homonym_field,
-                #sentence_extra_field:List[str]=[],
-                sentence_id_field="segnum.fr",
-                morph_pos_field=morph_pos_field,
-                morph_extra_field = [("Gloss", morph_extra_field_str)]
-                )
-    else:
-        raise _exit_with_error_msg(f"Unsupported output format: {t}")
+# --field-name option -> FieldMapping attribute
+_FIELD_OPTIONS = {
+    "text-id-field": "text_id_field",
+    "text-name-field": "text_name_field",
+    "sentence-id-field": "sentence_id_field",
+    "sentence-ft-field": "sentence_ft_field",
+    "word-txt-field": "word_txt_field",
+    "morph-txt-field": "morph_txt_field",
+    "morph-lemma-field": "morph_lemma_field",
+    "homonym-field": "homonym_field",
+    "morph-pos-field": "morph_pos_field",
+    "morph-gloss-field": "morph_gloss_field",
+}
 
 
-def _emeld_summary_callback(arg: argparse.Namespace) -> None:
-    reader = EmeldReader(arg.file)
-    spec: EmeldSpecDict = reader._get_emeld_spec()
-    for level, lSpec in spec.items():
-        print(f"Unit '{level}':")
-        print(f"\t{lSpec.occ} occurrences")
-        print(f"\tfields:")
-        sorted_keys = sorted(list(lSpec.fields.keys()), key=lambda x : x[0])
-        for field in sorted_keys:
-            fOcc = lSpec.fields[field]
-            print(f"\t\t{field[0]}, {field[1]} ({fOcc} occurrences)")
-
-    # EmeldSpecDict = Dict[EmeldUnit, Tuple[NumberOccInt, Set[Tuple[TypeStr, LangStr]]]]
-
-
-    # corpus = Emeld.read(arg.file)
-    # u = corpus.get_sub_units()
-    # print(f"{len(u)} {type(u)}")
+def _setup_logging(verbose: bool, log_file: str | None) -> None:
+    level = logging.INFO if verbose else logging.WARNING
+    handlers: list[logging.Handler] = [logging.StreamHandler(sys.stderr)]
+    if log_file:
+        handlers.append(
+            logging.FileHandler(Path(log_file).expanduser(), mode="w", encoding="utf-8")
+        )
+    for h in handlers:
+        h.setFormatter(logging.Formatter("%(levelname)s %(name)s: %(message)s"))
+    root = logging.getLogger("igtcorpus")
+    root.handlers[:] = handlers
+    root.setLevel(level)
+    root.propagate = False
 
 
-def _exit_with_error_msg(msg: str) -> None:
-    LOGGER.warning(msg)
-    print(msg)
-    sys.exit()
+def _add_common_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--verbose", "-v", action="store_true", help="output detailed information")
+    parser.add_argument("--log-file", metavar="FILE", help="also write the log to FILE")
 
 
+def _check_readable(parser: argparse.ArgumentParser, path: str) -> None:
+    p = Path(path).expanduser()
+    if not p.is_file():
+        parser.error(f"{path} is not a readable file")
 
-def igtc() -> None:
-    # Main level
-    parser = argparse.ArgumentParser(description='Utilities for converting between interlinear glossed texts formats.')
-    parser.add_argument('--verbose', '-v', help='output detailled information', required=False, action='store_true')
-    parser.add_argument('--output', '-o', help='output file', required=True)
-    # parser.add_argument('--output', '-o', help='output file (or standard output if not specified)', nargs="?",
-    #                     default=sys.stdout, type=argparse.FileType("w"))
-    parser.add_argument('--input', '-i', help='input file', required=True)
-    parser.add_argument('--fromformat', '-f', help='input file format', choices=["json", "emeld", "elan"], required=True, default="emeld")
-    parser.add_argument('--toformat', '-t', help='output file format', choices=["json", "emeld", "conll","plain", "grewjson"], required=True, default="conll")
-    parser.add_argument('--olanguage', '-l', help='Object language', required=False, default="")
-    parser.add_argument('--mlanguage', '-m', help='Meta language', required=False, default="")
-    parser.set_defaults(func=_igtc_callback)
 
-    if len(sys.argv) <= 1:
-        sys.argv.append('-h')
+def _field_mapping(args: argparse.Namespace) -> FieldMapping:
+    fields = FieldMapping.flex(args.olanguage or None, args.mlanguage or None)
+    overrides = {
+        attr: getattr(args, attr)
+        for attr in _FIELD_OPTIONS.values()
+        if getattr(args, attr) is not None
+    }
+    if args.sentence_extra_field:
+        overrides["sentence_extra_fields"] = tuple(args.sentence_extra_field)
+    return dataclasses.replace(fields, **overrides)
 
-    # TODO: ???
-    if len(sys.argv) == 2 and sys.argv[1] == "convert":
-        sys.argv.append('-h')
 
-    argument = parser.parse_args()
+def igtc_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="igtc",
+        description="Convert between interlinear glossed text formats.",
+    )
+    _add_common_options(parser)
+    parser.add_argument("--input", "-i", required=True, help="input file")
+    parser.add_argument(
+        "--output",
+        "-o",
+        required=True,
+        help="output file, or output directory for the conll and plain formats "
+        "(created if needed; one file per text)",
+    )
+    parser.add_argument(
+        "--fromformat",
+        "-f",
+        required=True,
+        choices=sorted(formats.READERS),
+        help="input file format",
+    )
+    parser.add_argument(
+        "--toformat",
+        "-t",
+        required=True,
+        choices=sorted(formats.WRITERS),
+        help="output file format",
+    )
 
-    for arg in vars(argument):
-        LOGGER.info(f"Argument: {arg}, / {getattr(argument, arg)}")
+    text = parser.add_argument_group(
+        "conll and plain options",
+        "Property names default to the FLEx export conventions built from -l and -m "
+        "(e.g. txt_<l>, cf_<l>, gls_<m>, msa_<m>); each one can be overridden.",
+    )
+    text.add_argument("--olanguage", "-l", default="", help="object language code (e.g. tww)")
+    text.add_argument("--mlanguage", "-m", default="", help="meta-language code (e.g. en)")
+    for option, attr in _FIELD_OPTIONS.items():
+        text.add_argument(f"--{option}", dest=attr, metavar="PROPERTY", default=None)
+    text.add_argument(
+        "--sentence-extra-field",
+        action="append",
+        metavar="PROPERTY",
+        help="sentence property to copy to the sentence header (repeatable)",
+    )
+    text.add_argument(
+        "--word-ranges",
+        action="store_true",
+        help="conll: add multiword-token lines for words made of several morphs",
+    )
+    text.add_argument(
+        "--pos-column",
+        choices=["xpos", "upos"],
+        default="xpos",
+        help="conll: column receiving the part of speech (default: xpos)",
+    )
+    text.add_argument(
+        "--align",
+        choices=["word", "morph"],
+        default="word",
+        help="plain: one cell per word or per morph (default: word)",
+    )
+    return parser
 
-    p = Path(argument.input)
-    # if not os.access(argument.input, os.R_OK):
-    if not p.expanduser().exists():
-        _exit_with_error_msg(f"{argument.input} is not readable")
-    argument.func(argument)
 
-def emeld() -> None:
-    parser = argparse.ArgumentParser(description='Utilities for emeld documents (see also `igtc`).')
-    parser.add_argument('--verbose', '-v', help='output detailled information', required=False, action='store_true')
+def igtc(argv: Sequence[str] | None = None) -> int:
+    parser = igtc_parser()
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if not argv:
+        parser.print_help()
+        return 0
+    args = parser.parse_args(argv)
+    _setup_logging(args.verbose, args.log_file)
+    LOGGER.info("Arguments: %s", vars(args))
+    _check_readable(parser, args.input)
+    try:
+        corpus = formats.read(args.fromformat, args.input)
+        formats.write(
+            args.toformat,
+            corpus,
+            args.output,
+            fields=_field_mapping(args),
+            word_ranges=args.word_ranges,
+            pos_column=args.pos_column,
+            align=args.align,
+        )
+    except (IgtError, OSError) as e:
+        LOGGER.error("%s", e)
+        return 1
+    return 0
 
-    command_subparser = parser.add_subparsers(title="subcommand", description="one valid subcommand",
-                                              help='subcommand: the main action to run. See `subcommand -h` for more '
-                                                   'info', required=True)
 
-    # summary subcommand
-    summary = command_subparser.add_parser('summary', help='Print summary about the corpus')
-    summary.set_defaults(func=_emeld_summary_callback)
+def _emeld_summary(args: argparse.Namespace) -> int:
+    from igtcorpus.emeld_reader import EmeldReader
 
-    parser.add_argument('file', type=str, help='Emeld document filename')
+    spec = EmeldReader(args.file).get_spec()
+    for level, level_spec in spec.items():
+        print(f"Unit '{level.name}':")
+        print(f"\t{level_spec.occ} occurrences")
+        print("\tfields:")
+        for type_, lang in sorted(level_spec.fields):
+            print(f"\t\t{type_}, {lang} ({level_spec.fields[type_, lang]} occurrences)")
+    return 0
 
-    if len(sys.argv) <= 1:
-        sys.argv.append('-h')
 
-    argument = parser.parse_args()
+def emeld_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="emeld", description="Utilities for EMELD documents (see also igtc)."
+    )
+    _add_common_options(parser)
+    sub = parser.add_subparsers(title="subcommands", dest="command", required=True)
+    summary = sub.add_parser(
+        "summary", help="print the number of units and the fields of each level"
+    )
+    summary.add_argument("file", help="EMELD document")
+    summary.set_defaults(func=_emeld_summary)
+    return parser
 
-    for arg in vars(argument):
-        LOGGER.info(f"Argument: {arg}, / {getattr(argument, arg)}")
 
-    p = Path(argument.file)
-    if not p.expanduser().exists():
-        _exit_with_error_msg(f"{argument.file} is not readable")
+def emeld(argv: Sequence[str] | None = None) -> int:
+    parser = emeld_parser()
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if not argv:
+        parser.print_help()
+        return 0
+    args = parser.parse_args(argv)
+    _setup_logging(args.verbose, args.log_file)
+    _check_readable(parser, args.file)
+    try:
+        return int(args.func(args))
+    except (SAXException, IgtError, OSError) as e:
+        LOGGER.error("%s", e)
+        return 1
 
-    argument.func(argument)
+
+def main_igtc() -> None:
+    sys.exit(igtc())
+
+
+def main_emeld() -> None:
+    sys.exit(emeld())
