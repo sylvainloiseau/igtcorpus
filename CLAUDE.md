@@ -84,7 +84,7 @@ pip install -e '.[dev]'
 pytest                       # all write to tmp_path (never into tests/data)
 mypy                         # config in pyproject.toml
 ruff check src tests && ruff format --check src tests
-tox                          # py310–py313
+tox                          # py310–py315
 
 igtc -i in.xml -o out.json -f emeld -t json
 igtc -i in.xml -o outdir -f emeld -t conll -l tww -m en   # conll/plain: output dir, created if needed
@@ -97,7 +97,7 @@ can be overridden with `--*-field` (see `igtc -h`). CoNLL-U puts the POS in XPOS
 ## Conventions
 
 - Code is formatted with `ruff format` (line length 100), linted with `ruff check`, and type-checked
-  with mypy. CI is in `.github/workflows/ci.yml` (Python 3.10–3.13, pandas 2 and 3).
+  with mypy. CI is in `.github/workflows/ci.yml` (Python 3.10–3.15, pandas 2 and 3).
 - Raise `igtcorpus.errors` exceptions, not bare `Exception`. Open files with `encoding="utf-8"`.
 - Mutable default arguments are not allowed. Use tuples or `None`.
 - New formats: add a reader/writer module, then register it in `formats.py`. The CLI picks it up.
