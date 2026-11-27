@@ -1,11 +1,13 @@
 --[[
-igtmarkdown.lua: a pandoc custom reader for igtmarkdown files (docs/igtmarkdown.md).
+igtmarkdown.lua: a pandoc Lua filter rendering igtmarkdown files (docs/igtmarkdown.md).
 
-    pandoc -f igtmarkdown.lua 2014T1.igt.md -s -o 2014T1.html
-    pandoc -f "$(python -m igtcorpus.pandoc)" 2014T1.igt.md -o 2014T1.docx
+    pandoc 2014T1.igt.md --lua-filter igtmarkdown.lua -s -o 2014T1.html
+    pandoc 2014T1.igt.md --lua-filter "$(python -m igtcorpus.pandoc)" -o 2014T1.docx
 
-Each `:::` block becomes a numbered example (a Div with class `igt` and the id of
-the sentence):
+igtmarkdown files are pandoc Markdown: each sentence is a fenced div of class
+`igt`, whose attributes hold the sentence metadata and whose lines are listed by
+the `setting` attribute. Pandoc parses the document; this filter replaces each
+`igt` div by a numbered example:
   - the unsegmented sentence (`o`) in italics;
   - the word and morph lines as a table, cells aligned, words of a morph-aligned
     file spanning their morphs; long sentences are cut into several tables;
@@ -13,16 +15,15 @@ the sentence):
 
 Glosses in capitals (`1SG`, `PAST`) are set in small capitals, homonym numbers of
 lemmas (`a_2`) as subscripts, and `_` written for spaces is shown as a space.
+The rest of the document (other text, other divs) is left to pandoc.
 
-Options, in the YAML front matter of the file (pandoc's -M does not reach readers):
-  igt-columns: "8"      maximum number of table columns before cutting (default 8)
+Options, as metadata (front matter, or pandoc -M):
+  igt-columns: 8        maximum number of table columns before cutting (default 8)
   igt-smallcaps: false  do not set glosses in small capitals
-Text outside the blocks is read as pandoc Markdown. Requires pandoc >= 3.1.1.
+Requires pandoc >= 3.
 ]]
 
 local stringify = pandoc.utils.stringify
-
--- ------------------------------------------------------------------ parsing
 
 local function trim(s)
   return (s:gsub("^%s+", ""):gsub("%s+$", ""))
@@ -44,77 +45,6 @@ local function words(s)
   return out
 end
 
--- A double-quoted (JSON) string starting at s[i]: value, index after it.
-local function parse_string(s, i)
-  local j = i + 1
-  while j <= #s do
-    local c = s:sub(j, j)
-    if c == "\\" then
-      j = j + 2
-    elseif c == '"' then
-      return pandoc.json.decode(s:sub(i, j), false), j + 1
-    else
-      j = j + 1
-    end
-  end
-  error("unterminated string in " .. s)
-end
-
-local function parse_scalar(s, i, stops)
-  if s:sub(i, i) == '"' then
-    return parse_string(s, i)
-  end
-  local j = i
-  while j <= #s and not stops:find(s:sub(j, j), 1, true) do
-    j = j + 1
-  end
-  return trim(s:sub(i, j - 1)), j
-end
-
--- The {key: "value", ...} of an opening fence: a table and the list of keys in order.
-local function parse_metadata(s)
-  local result, order, i = {}, {}, 1
-  local function ws()
-    while i <= #s and s:sub(i, i):match("%s") do
-      i = i + 1
-    end
-  end
-  ws()
-  if s:sub(i, i) ~= "{" then
-    error("'{' expected in block metadata: " .. s)
-  end
-  i = i + 1
-  while true do
-    ws()
-    if s:sub(i, i) == "}" or i > #s then
-      break
-    end
-    local k, v
-    k, i = parse_scalar(s, i, ":}")
-    ws()
-    if s:sub(i, i) ~= ":" then
-      error("':' expected after " .. k .. " in block metadata: " .. s)
-    end
-    i = i + 1
-    ws()
-    v, i = parse_scalar(s, i, ",}")
-    result[k] = v
-    order[#order + 1] = k
-    ws()
-    if s:sub(i, i) == "," then
-      i = i + 1
-    end
-  end
-  return result, order
-end
-
-local function unescape(line)
-  if line:sub(1, 1) == "\\" then
-    return line:sub(2)
-  end
-  return line
-end
-
 -- "g:m@tpi" -> code "g", unit "m", lang "tpi"
 local function parse_item(item)
   local code, rest = trim(item):match("^(%l)(.*)$")
@@ -124,6 +54,80 @@ local function parse_item(item)
   local unit = rest:match("^:([wm])")
   local lang = rest:match("@([%w%-]+)$")
   return { code = code, unit = unit, lang = lang, base = unit and (code .. ":" .. unit) or code }
+end
+
+-- ------------------------------------------------------------------ lines
+
+-- With the `smart` extension (pandoc's default), pandoc turns quotes, -- and ...
+-- into typographic characters; IGT lines are data, so they are turned back.
+local smart = PANDOC_READER_OPTIONS ~= nil
+  and pandoc.List(PANDOC_READER_OPTIONS.extensions):includes("smart")
+local UNSMART = {
+  ["\u{2019}"] = "'",
+  ["\u{2018}"] = "'",
+  ["\u{201C}"] = '"',
+  ["\u{201D}"] = '"',
+  ["\u{2014}"] = "---",
+  ["\u{2013}"] = "--",
+  ["\u{2026}"] = "...",
+}
+
+-- Inlines with the quotations (smart extension) put back as quote characters: a
+-- quotation may span several lines, e.g. two apostrophes on consecutive lines.
+local function flatten(inlines, out)
+  for _, el in ipairs(inlines) do
+    if el.t == "Quoted" then
+      local q = el.quotetype == "SingleQuote" and "'" or '"'
+      out[#out + 1] = pandoc.Str(q)
+      flatten(el.content, out)
+      out[#out + 1] = pandoc.Str(q)
+    else
+      out[#out + 1] = el
+    end
+  end
+  return out
+end
+
+local function text_of(inlines)
+  local out = {}
+  for _, el in ipairs(inlines) do
+    if el.t == "Str" then
+      out[#out + 1] = el.text
+    elseif el.t == "Space" then
+      out[#out + 1] = " "
+    else
+      out[#out + 1] = stringify(el)
+    end
+  end
+  local s = table.concat(out)
+  if smart then
+    for typographic, ascii in pairs(UNSMART) do
+      s = s:gsub(typographic, ascii)
+    end
+  end
+  return s
+end
+
+-- The lines of an igt div, as pandoc parsed them (one paragraph, one line per SoftBreak).
+local function lines_of(div)
+  local lines = {}
+  for _, block in ipairs(div.content) do
+    if block.t == "Para" or block.t == "Plain" then
+      local current = {}
+      for _, el in ipairs(flatten(block.content, {})) do
+        if el.t == "SoftBreak" or el.t == "LineBreak" then
+          lines[#lines + 1] = text_of(current)
+          current = {}
+        else
+          current[#current + 1] = el
+        end
+      end
+      lines[#lines + 1] = text_of(current)
+    else
+      lines[#lines + 1] = stringify(block)
+    end
+  end
+  return lines
 end
 
 -- ------------------------------------------------------------------ cells
@@ -285,7 +289,7 @@ local function counts_of(md, token_lines, align)
   return counts
 end
 
-local function render_block(md, order, body, number, cfg)
+local function render_block(md, body, number, cfg)
   local items = split(md.setting or "", ",")
   local sentence_lines, token_lines = { o = {}, t = {} }, {}
   for i, item in ipairs(items) do
@@ -342,71 +346,46 @@ local function render_block(md, order, body, number, cfg)
     content[#content + 1] = pandoc.Para(inlines)
   end
 
-  local attributes = {}
-  for _, k in ipairs(order) do
-    if k ~= "sent_id" then
-      attributes[#attributes + 1] = { k, md[k] }
-    end
-  end
-  return pandoc.Div(content, pandoc.Attr(md.sent_id or "", { "igt" }, attributes))
+  return content
 end
 
--- ------------------------------------------------------------------ reader
+-- ------------------------------------------------------------------ filter
 
-function Reader(input, opts)
-  local text = tostring(input):gsub("\r\n", "\n")
-  local lines = split(text, "\n")
-  local meta, start = {}, 1
-  if trim(lines[1] or "") == "---" then
-    for i = 2, #lines do
-      if trim(lines[i]) == "---" then
-        local front = table.concat(lines, "\n", 1, i) .. "\n"
-        meta = pandoc.read(front, "markdown").meta
-        start = i + 1
-        break
-      end
+local function config(meta)
+  local function option(name)
+    local v = meta[name]
+    if v == nil or type(v) == "boolean" then
+      return v
     end
+    return stringify(v)
   end
-
-  local cfg = {
-    align = meta.align and stringify(meta.align) or "word",
-    columns = tonumber(meta["igt-columns"] and stringify(meta["igt-columns"]) or "") or 8,
-    smallcaps = meta["igt-smallcaps"] ~= false,
+  local smallcaps = option("igt-smallcaps")
+  return {
+    align = option("align") or "word",
+    columns = tonumber(option("igt-columns") or "") or 8,
+    smallcaps = smallcaps ~= false and smallcaps ~= "false",
   }
+end
 
-  local blocks, buffer, number = {}, {}, 0
-  local function flush()
-    if #buffer > 0 then
-      for _, b in ipairs(pandoc.read(table.concat(buffer, "\n"), "markdown", opts).blocks) do
-        blocks[#blocks + 1] = b
-      end
-      buffer = {}
-    end
-  end
-
-  local i = start
-  while i <= #lines do
-    local line = lines[i]
-    if line:sub(1, 3) == ":::" and trim(line) ~= ":::" then
-      flush()
-      local md, order = parse_metadata(line:sub(4))
-      local body = {}
-      i = i + 1
-      while i <= #lines and trim(lines[i]) ~= ":::" do
-        body[#body + 1] = unescape(lines[i])
-        i = i + 1
+function Pandoc(doc)
+  local cfg = config(doc.meta)
+  local number = 0
+  doc.blocks = doc.blocks:walk({
+    Div = function(div)
+      if not div.classes:includes("igt") then
+        return nil
       end
       number = number + 1
-      blocks[#blocks + 1] = render_block(md, order, body, number, cfg)
-    else
-      buffer[#buffer + 1] = line
-    end
-    i = i + 1
+      local md = {}
+      for k, v in pairs(div.attributes) do
+        md[k] = v
+      end
+      div.content = render_block(md, lines_of(div), number, cfg)
+      return div
+    end,
+  })
+  if doc.meta.title == nil and doc.meta.doc_title ~= nil then
+    doc.meta.title = doc.meta.doc_title
   end
-  flush()
-
-  if meta.title == nil and meta.doc_title ~= nil then
-    meta.title = meta.doc_title
-  end
-  return pandoc.Pandoc(blocks, meta)
+  return doc
 end

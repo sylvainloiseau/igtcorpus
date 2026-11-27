@@ -57,7 +57,9 @@
     `--setting` (lines, their order, and `@lang` variants such as `g:m@tpi`) and
     `--[no-]fields-header`;
   - a reader (`IgtMarkdown.read`, `igtc -f igtmarkdown`), taking a file or a directory;
-  - a pandoc custom reader (`python -m igtcorpus.pandoc` prints its path) that renders the
-    files as aligned interlinear examples.
+  - the files are pandoc Markdown: each sentence is a fenced div of class `igt`, its metadata
+    in pandoc attributes;
+  - a pandoc Lua filter (`python -m igtcorpus.pandoc` prints its path) that renders the files
+    as aligned interlinear examples.
 - CLI: `--sentence-text-field`.
 - CLI: per-column field options, `--log-file`, `--word-ranges`, `--pos-column`, `--align`.

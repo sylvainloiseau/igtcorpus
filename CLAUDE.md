@@ -40,8 +40,11 @@ src/igtcorpus/
   interlinear.py       build_block(): metadata + coded lines (o, a:w, a:m, c:m, s:m, g:m, t, each with an
                        optional @lang) of a sentence, shared by plaintext.py and igtmarkdown.py;
                        field_for(spec, fields) gives the property of a line; cell() writes whitespace as "_"
-  igtmarkdown.py       IgtMarkdown.write/read; small parsers for the front matter and block metadata (no PyYAML)
-  pandoc/              igtmarkdown.lua: pandoc custom reader (rendering); `python -m igtcorpus.pandoc` prints its path
+  igtmarkdown.py       IgtMarkdown.write/read; blocks are pandoc fenced divs `::: {#id .igt key="v"}`;
+                       escape_markdown/unescape_markdown keep IGT lines plain text for pandoc;
+                       small parsers for the front matter and pandoc attributes (no PyYAML)
+  pandoc/              igtmarkdown.lua: pandoc Lua filter (rendering of .igt divs); `python -m igtcorpus.pandoc`
+                       prints its path
   conll.py, plaintext.py, igtmarkdown.py  text writers, one file per text
   elan.py              ElanCorpoAfr.read(file, tiers=TierNames())
   formats.py           READERS / WRITERS registry used by the CLI
@@ -103,7 +106,9 @@ can be overridden with `--*-field` (see `igtc -h`). CoNLL-U puts the POS in XPOS
 - New formats: add a reader/writer module, then register it in `formats.py`. The CLI picks it up.
 - igtmarkdown has no runtime YAML dependency: the writer quotes every value with `json.dumps`, and the
   reader parses that subset itself. PyYAML is a dev dependency, used by the tests to check that the
-  output is real YAML. The pandoc tests are skipped when pandoc is not installed.
+  output is real YAML. The pandoc tests are skipped when pandoc is not installed. They check that pandoc reads every
+  IGT line exactly as `IgtMarkdown.read` does (`test_pandoc_reads_lines_verbatim`). Run them
+  after changing `escape_markdown`.
 - Plain-text output is checked byte for byte against `tests/data/expected/`. After an intended
   change, regenerate those files and review the diff.
 - Interlinear writers get their lines from `interlinear.build_block`. A new line kind is added to

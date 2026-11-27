@@ -1,7 +1,7 @@
 # igtmarkdown format, version 0.1
 
-igtmarkdown stores interlinear glossed text in Markdown. Each file holds one text: a YAML front
-matter, then one fenced block per sentence. A file can be:
+igtmarkdown stores interlinear glossed text in [pandoc Markdown](https://pandoc.org/MANUAL.html#pandocs-markdown).
+Each file holds one text: a YAML metadata block, then one fenced div per sentence. A file can be:
 - read as written, and corrected in a text editor;
 - read back by igtcorpus;
 - rendered as aligned examples with pandoc (see [Rendering](#rendering-with-pandoc)).
@@ -10,7 +10,7 @@ matter, then one fenced block per sentence. A file can be:
 |---|---|
 | Write | `igtcorpus.IgtMarkdown.write`, `igtc -t igtmarkdown` (or `-t igtmd`) |
 | Read | `igtcorpus.IgtMarkdown.read`, `igtc -f igtmarkdown` (a file or a directory) |
-| Render | `pandoc -f "$(python -m igtcorpus.pandoc)" file.igt.md -s -o file.html` |
+| Render | `pandoc file.igt.md --lua-filter "$(python -m igtcorpus.pandoc)" -s -o file.html` |
 
 ## Example
 
@@ -35,7 +35,7 @@ fields:
   t: "gls_en"
 ---
 
-::: {sent_id: "T1__1", origin_s_id: "1.1", paragraph: "1", morphs: "1 2 0", setting: "a:w,a:m,c:m,s:m,g:m,t"}
+::: {#T1__1 .igt origin_s_id="1.1" paragraph="1" morphs="1 2 0" setting="a:w,a:m,c:m,s:m,g:m,t"}
 a mami-mo .
 a mami -mo
 a_2 mami -mo
@@ -50,13 +50,18 @@ I shot the pig.
 ```
 file         := front-matter (NL block | NL text)*
 front-matter := "---" NL (yaml-line NL)* "---" NL
-block        := "::: " metadata NL (igt-line NL)* ":::" NL
+block        := ":::" " "? attributes NL (igt-line NL)* ":::" NL
+attributes   := "{" "#" sent-id " .igt" (" " key "=" quoted-value)* "}"
 ```
 
 - Files are UTF-8 with `\n` line endings, and use the extension `.igt.md`.
 - The writer separates blocks with one blank line.
-- Any other text between blocks is allowed, for example comments or a commentary added by hand.
-  The igtcorpus reader ignores it; the pandoc reader renders it as Markdown.
+- The whole file is pandoc Markdown: the front matter is a
+  [YAML metadata block](https://pandoc.org/MANUAL.html#extension-yaml_metadata_block), and each
+  block is a [fenced div](https://pandoc.org/MANUAL.html#extension-fenced_divs) of class `igt`.
+- Any other Markdown between blocks is allowed, for example a commentary, headings or other divs.
+  An `igt` block may also be inside another div. The igtcorpus reader only reads the `igt` divs;
+  pandoc renders the rest as usual.
 
 ## Front matter
 
@@ -92,29 +97,34 @@ The writer adds it by default; `--no-fields-header` (or `fields_header=False`) l
 Without it, the reader uses the `FieldMapping` it is given (by default `txt`, `lemma`, `pos`,
 `gls`, `punct`…).
 
-## Block metadata
+## Block attributes
 
-The opening fence `:::` is followed, on the same line, by a flow mapping of sentence properties:
+Each block is a pandoc fenced div. Its opening fence holds the sentence metadata as
+[pandoc attributes](https://pandoc.org/MANUAL.html#extension-attributes):
 
 ```
-::: {sent_id: "T1__1", origin_s_id: "1.1", paragraph: "1", note_en: "…", setting: "a:w,a:m,g:m,t"}
+::: {#T1__1 .igt origin_s_id="1.1" paragraph="1" note_en="…" setting="a:w,a:m,g:m,t"}
 ```
 
-| Key | Content |
+| Attribute | Content |
 |---|---|
-| `sent_id` | `<doc_id>__<n>`, the sentence number in the text, from 1 |
+| `#…` (identifier) | the sentence id, `<doc_id>__<n>`, the sentence number in the text, from 1 |
+| `.igt` (class) | marks the div as an IGT block (required) |
 | `origin_s_id` | sentence id in the source document (e.g. FLEx `segnum`) |
 | `paragraph` | number of the paragraph, from 1; consecutive blocks with the same number form a paragraph |
 | `morphs` | `align: morph` only: number of morphs of each word, e.g. `"1 2 0"` (0 for punctuation) |
 | any other key | an extra sentence property; `"_"` when the sentence lacks it |
 | `setting` | always last: the lines of the block (see below) |
 
-- Values are always JSON-quoted.
-- Keys are bare when they match `[A-Za-z_][A-Za-z0-9_.-]*` and are not a YAML keyword such as
-  `yes`, `null` or `true`. Other keys are quoted.
-- The whole `{…}` is therefore a valid YAML flow mapping.
-- `sent_id`, `origin_s_id`, `paragraph`, `morphs` and `setting` are reserved. Extra properties
-  with those names are not written.
+- Values are double-quoted, with `\"` and `\\` for a quote and a backslash.
+- A sentence id that is not a valid identifier (letters, digits, `_ - . :`) is written as a
+  `sent_id="…"` attribute instead.
+- Pandoc only accepts keys made of a letter followed by letters, digits and `_ - . :`. Extra
+  properties with other names are not written, and the writer logs a warning.
+- `sent_id`, `origin_s_id`, `paragraph`, `morphs`, `setting`, `id` and `class` are reserved.
+  Extra properties with those names are not written.
+- Readers also accept the other forms pandoc allows: `::: igt` (a class alone), longer fences
+  (`::::`), and unquoted or single-quoted values.
 
 ## Lines and `setting`
 
@@ -148,7 +158,7 @@ example `gls_en` with `igtc -m en`. A file can thus hold glosses and translation
 languages:
 
 ```
-::: {…, setting: "a:m,g:m,g:m@tpi,t,t@tpi"}
+::: {#T1__1 .igt … setting="a:m,g:m,g:m@tpi,t,t@tpi"}
 ```
 
 ### Cells
@@ -163,8 +173,27 @@ omits `t` (or `t@lang`) when the sentence has no translation. The block's `setti
 exactly the lines present, so two blocks of a file may have different settings. A writer may
 also be asked for a subset of the lines, in another order (`igtc --setting a:m,g:m,t`).
 
-A line that starts with `:::` or `\`, or that is exactly `---`, is written with a leading `\`.
-Readers remove one leading `\`.
+The words of a sentence-level line (`o`, `t`) are separated by single spaces, without leading or
+trailing space.
+
+### Escapes
+
+Pandoc reads the lines of a block as one paragraph, one line per line break. So that it reads
+them as plain text, the writer backslash-escapes what pandoc would otherwise interpret:
+
+- everywhere: `` \ * ` < [ ~ ^ $ @ & `` (emphasis, code, HTML, links, sub- and superscripts,
+  math, citations, entities);
+- an `_` that could start emphasis: one not preceded by a letter or digit, and followed by a
+  non-space or ending the line. `a_2`, `n_(o)` and most `_` cells are not escaped;
+- at the start of a line, what would start a block: `# > : | %`, a `-` or `+` cell (lists), a
+  list number (`1.`, `a)`, `(i)`), a line of `- _ = * +` (rules, headings), `:::` (fences).
+
+Readers remove the backslash before any ASCII punctuation, as pandoc does. FLEx exports rarely
+need any escape.
+
+Pandoc's `smart` extension (on by default) turns `'`, `"`, `--` and `...` into typographic
+characters. The pandoc filter turns them back in the IGT lines, so `-f markdown` and
+`-f markdown-smart` give the same result.
 
 ## Reading
 
@@ -182,23 +211,24 @@ file, one text each, in name order.
   homonym number.
 - Readers ignore setting items they do not know. Their lines are skipped, so later versions can
   add lines.
+- Blank lines inside a block are skipped.
 - A malformed file raises `InvalidDocumentError`, giving the file and line. Examples: a setting
   whose item count differs from the number of lines, a line with the wrong number of cells, an
-  unclosed block.
+  unclosed block, an `igt` block without `setting`, malformed attributes.
 
 ## Rendering with pandoc
 
-The package includes a pandoc custom reader, `igtcorpus/pandoc/igtmarkdown.lua`. It needs
-pandoc ≥ 3.1.1. `python -m igtcorpus.pandoc` prints its path:
+The package includes a pandoc Lua filter, `igtcorpus/pandoc/igtmarkdown.lua`. It needs
+pandoc ≥ 3. `python -m igtcorpus.pandoc` prints its path:
 
 ```console
-$ pandoc -f "$(python -m igtcorpus.pandoc)" 2014T1.igt.md -s -o 2014T1.html
-$ pandoc -f "$(python -m igtcorpus.pandoc)" 2014T1.igt.md -o 2014T1.docx
-$ pandoc -f "$(python -m igtcorpus.pandoc)" 2014T1.igt.md -s -o 2014T1.pdf
+$ pandoc 2014T1.igt.md --lua-filter "$(python -m igtcorpus.pandoc)" -s -o 2014T1.html
+$ pandoc 2014T1.igt.md --lua-filter "$(python -m igtcorpus.pandoc)" -o 2014T1.docx
+$ pandoc 2014T1.igt.md --lua-filter "$(python -m igtcorpus.pandoc)" -s -o 2014T1.pdf
 ```
 
-Each block becomes a numbered example: a div with class `igt`, the sentence id as identifier,
-and the other metadata as attributes. It contains:
+Pandoc parses the file. The filter replaces the content of each `igt` div, keeping its
+identifier and attributes, with a numbered example:
 
 1. the number and the unsegmented sentence (`o`), in italics;
 2. the word and morph lines as a table (class `igt-lines`), one column per cell:
@@ -209,8 +239,9 @@ and the other metadata as attributes. It contains:
    - long sentences are cut into several tables;
 3. the translations (`t`, `t@lang`) between quotes, with the language in brackets.
 
-The title is taken from `doc_title` when the front matter has no `title`. Options go in the
-front matter, because pandoc's `-M` options do not reach custom readers:
+The rest of the document, other divs included, is left to pandoc. The title is taken from
+`doc_title` when the front matter has no `title`. Options are metadata, set in the front matter
+or with `-M` (`-M igt-columns=12`):
 
 | Key | Default | Effect |
 |---|---|---|

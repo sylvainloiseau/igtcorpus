@@ -14,12 +14,16 @@ A file starts with a YAML front matter, followed by one fenced block per sentenc
       …
     ---
 
-    ::: {sent_id: "T1__1", origin_s_id: "1.1", paragraph: "1", morphs: "1 2", setting: "a:w,a:m,g:m,t"}
+    ::: {#T1__1 .igt origin_s_id="1.1" paragraph="1" morphs="1 2" setting="a:w,a:m,g:m,t"}
     a mami-mo
     a mami -mo
     1SG pig a|b
     I shot the pig.
     :::
+
+Blocks are pandoc fenced divs of class ``igt``: the sentence id is the div
+identifier and the other metadata are attributes. In the lines, characters that
+pandoc Markdown would interpret are backslash-escaped (:func:`escape_markdown`).
 
 The ``setting`` of a block lists its lines, in order (codes in
 :mod:`igtcorpus.interlinear`). ``align`` tells how the ``:m`` lines are split into
@@ -41,7 +45,7 @@ from typing import TextIO
 
 from igtcorpus.corpusobj import Corpus, Morph, Paragraph, Properties, Sentence, Text, Word
 from igtcorpus.errors import InvalidDocumentError
-from igtcorpus.fields import EMPTY_FIELD, FieldMapping, iter_sentences, iter_texts
+from igtcorpus.fields import EMPTY_FIELD, FieldMapping, iter_sentences, iter_texts, one_line
 from igtcorpus.interlinear import (
     LINE_SPECS,
     Align,
@@ -63,8 +67,10 @@ FORMAT_VERSION = "0.1"
 EXTENSION = ".igt.md"
 FENCE = ":::"
 
-RESERVED_KEYS = ("sent_id", "origin_s_id", "paragraph", "morphs", "setting")
-"""Block metadata keys defined by the format; other keys are sentence properties."""
+RESERVED_KEYS = ("sent_id", "origin_s_id", "paragraph", "morphs", "setting", "id", "class")
+"""Block attributes defined by the format (or by pandoc); other keys are sentence properties."""
+IGT_CLASS = "igt"
+"""Class of the divs holding a sentence."""
 
 _BARE_KEY = re.compile(r"^[A-Za-z_][A-Za-z0-9_.\-]*$")
 _YAML_RESERVED = {"true", "false", "null", "yes", "no", "on", "off", "y", "n", "~"}
@@ -86,15 +92,160 @@ def key(name: str) -> str:
     return quote(name)
 
 
-def escape_line(line: str) -> str:
-    """Prefix with ``\\`` a line that a reader would take for a fence or front-matter delimiter."""
-    if line.startswith((FENCE, "\\")) or line == "---":
+_MD_ALWAYS = re.compile(r"([\\`*<\[~^$@&])")
+"""Characters escaped wherever they are: they would start inline Markdown
+(emphasis, code, raw HTML, links, sub/superscript, math, citations, entities)."""
+_MD_LIST_MARKER = re.compile(r"^(\(?)([0-9]+|[A-Za-z]|[ivxlcdmIVXLCDM]+)([.)])$")
+_MD_RULE = re.compile(r"^[-_=*+ ]+$")
+
+
+def _escape_underscores(line: str) -> str:
+    """Escape the ``_`` that could open emphasis: not preceded by a letter or digit,
+    and followed by a non-space or ending the line (pandoc then pairs it with an
+    ``_`` of the next line): ``_foo``, ``(_x``, a final ``_`` cell. ``a_2``, ``n_(o)``
+    and the other lone ``_`` cells are left as they are."""
+    out = []
+    for i, c in enumerate(line):
+        if c == "_":
+            before = line[i - 1] if i else " "
+            after = line[i + 1] if i + 1 < len(line) else ""
+            if not before.isalnum() and before != "\\" and not after.isspace():
+                out.append("\\")
+        out.append(c)
+    return "".join(out)
+
+
+def escape_markdown(line: str) -> str:
+    """Backslash-escape what pandoc Markdown would not read as plain text.
+
+    Inside a block, pandoc reads the lines as one paragraph: ``*``, ``<…>``, ``~``,
+    ``^``, ``$``, ``@``, ``[``, `````, ``&``, ``\\`` and ``_`` opening emphasis are
+    escaped everywhere, and at the start of a line the markers of headings, block
+    quotes, lists, fences, rules and tables. The igtcorpus reader and pandoc both
+    remove the escapes.
+    """
+    line = _escape_underscores(_MD_ALWAYS.sub(r"\\\1", line))
+    if not line:
+        return line
+    first = line.split(" ", 1)[0]
+    if line[0] in "#>:|%" or (first in ("-", "+")) or _MD_RULE.match(line):
         return "\\" + line
+    m = _MD_LIST_MARKER.match(first)
+    if m and (first == line or line[len(first)] == " "):
+        if m[1]:
+            return "\\" + line
+        return line[: len(first) - 1] + "\\" + line[len(first) - 1 :]
     return line
 
 
-def unescape_line(line: str) -> str:
-    return line[1:] if line.startswith("\\") else line
+_MD_ESCAPE = re.compile(r"\\([!-/:-@\[-`{-~])")
+
+
+def unescape_markdown(line: str) -> str:
+    """Remove the backslash before ASCII punctuation, as pandoc does."""
+    return _MD_ESCAPE.sub(r"\1", line)
+
+
+# Pandoc attributes: {#id .class key="value" key=value}
+_ATTR_ID = re.compile(r"^[\w:.\-]+$")
+_ATTR_KEY = re.compile(r"^[^\W\d_][\w:.\-]*$")
+
+
+def is_attribute_key(name: str) -> bool:
+    """Whether pandoc accepts ``name`` as an attribute key."""
+    return bool(_ATTR_KEY.match(name))
+
+
+def attribute_value(value: str) -> str:
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def format_attributes(
+    identifier: str, classes: Sequence[str], pairs: Sequence[tuple[str, str]]
+) -> str:
+    """``{#id .class key="value" …}``; ``pairs`` must have valid keys."""
+    parts = [f"#{identifier}"] if identifier else []
+    parts += [f".{c}" for c in classes]
+    parts += [f"{k}={attribute_value(v)}" for k, v in pairs]
+    return "{" + " ".join(parts) + "}"
+
+
+def parse_attributes(text: str) -> tuple[str, list[str], dict[str, str], int]:
+    """Parse pandoc attributes ``{#id .class key="value" key=value}`` at the start of ``text``.
+
+    :return: ``(identifier, classes, attributes, end)``, ``end`` being the index after ``}``.
+    :raises ValueError: if ``text`` does not start with valid attributes.
+    """
+    if not text.startswith("{"):
+        raise ValueError("'{' expected")
+    identifier = ""
+    classes: list[str] = []
+    attributes: dict[str, str] = {}
+    i, n = 1, len(text)
+    while True:
+        while i < n and text[i].isspace():
+            i += 1
+        if i >= n:
+            raise ValueError("'}' expected")
+        if text[i] == "}":
+            return identifier, classes, attributes, i + 1
+        j = i
+        while j < n and not text[j].isspace() and text[j] not in "}=\"'":
+            j += 1
+        word = text[i:j]
+        if word.startswith("#") and _ATTR_ID.match(word[1:]):
+            identifier = word[1:]
+            i = j
+        elif word.startswith(".") and len(word) > 1:
+            classes.append(word[1:])
+            i = j
+        elif j < n and text[j] == "=" and is_attribute_key(word):
+            i = j + 1
+            if i < n and text[i] in "\"'":
+                q, buf = text[i], []
+                i += 1
+                while i < n and text[i] != q:
+                    if text[i] == "\\" and i + 1 < n:
+                        i += 1
+                    buf.append(text[i])
+                    i += 1
+                if i >= n:
+                    raise ValueError(f"unterminated value of {word!r}")
+                attributes[word] = "".join(buf)
+                i += 1
+            else:
+                j = i
+                while j < n and not text[j].isspace() and text[j] != "}":
+                    j += 1
+                if j == i:
+                    raise ValueError(f"no value for {word!r}")
+                attributes[word] = text[i:j]
+                i = j
+        else:
+            raise ValueError(f"invalid attribute {text[i : j + 1]!r}")
+
+
+_OPEN_FENCE = re.compile(r"^(:{3,})[ \t]*")
+_CLOSE_FENCE = re.compile(r"^:{3,}[ \t]*$")
+_FENCE_CLASS = re.compile(r"^([^\s{}:]+)[ \t]*:*[ \t]*$")
+
+
+def parse_fence(line: str) -> tuple[str, list[str], dict[str, str]] | None:
+    """Attributes of an opening div fence (``::: {…}`` or ``::: class``), or ``None``.
+
+    :raises ValueError: on malformed attributes.
+    """
+    m = _OPEN_FENCE.match(line)
+    if not m or _CLOSE_FENCE.match(line):
+        return None
+    rest = line[m.end() :]
+    if rest.startswith("{"):
+        identifier, classes, attributes, end = parse_attributes(rest)
+        if rest[end:].strip(": \t"):
+            raise ValueError(f"unexpected text after the attributes: {rest[end:]!r}")
+        return identifier, classes, attributes
+    c = _FENCE_CLASS.match(rest)
+    return ("", [c[1]], {}) if c else None
 
 
 _DECODER = json.JSONDecoder()
@@ -124,47 +275,6 @@ def _scalar(text: str, pos: int, stop: str) -> tuple[str, int]:
     while end < len(text) and text[end] not in stop:
         end += 1
     return text[pos:end].strip(), end
-
-
-def parse_metadata(text: str) -> dict[str, str]:
-    """Parse the ``{key: "value", …}`` of an opening fence.
-
-    :raises ValueError: if it is not a flow mapping of scalars.
-    """
-    pos = 0
-
-    def skip_ws() -> None:
-        nonlocal pos
-        while pos < len(text) and text[pos].isspace():
-            pos += 1
-
-    skip_ws()
-    if text[pos : pos + 1] != "{":
-        raise ValueError("'{' expected")
-    pos += 1
-    result: dict[str, str] = {}
-    while True:
-        skip_ws()
-        if text[pos : pos + 1] == "}":
-            pos += 1
-            break
-        k, pos = _scalar(text, pos, ":}")
-        skip_ws()
-        if text[pos : pos + 1] != ":":
-            raise ValueError(f"':' expected after key {k!r}")
-        pos += 1
-        skip_ws()
-        v, pos = _scalar(text, pos, ",}")
-        result[k] = v
-        skip_ws()
-        if text[pos : pos + 1] == ",":
-            pos += 1
-        elif text[pos : pos + 1] != "}":
-            raise ValueError(f"',' or '}}' expected after the value of {k!r}")
-    skip_ws()
-    if pos != len(text):
-        raise ValueError(f"unexpected text after '}}': {text[pos:]!r}")
-    return result
 
 
 def parse_front_matter(lines: Sequence[str]) -> dict[str, str | dict[str, str]]:
@@ -243,6 +353,11 @@ class IgtMarkdown:
         reserved = [k for k in fields.sentence_extra_fields if k in RESERVED_KEYS]
         if reserved:
             LOGGER.warning("Sentence fields %s are reserved by igtmarkdown, skipped", reserved)
+        invalid = [k for k in fields.sentence_extra_fields if not is_attribute_key(k)]
+        if invalid:
+            LOGGER.warning(
+                "Sentence fields %s are not valid pandoc attribute names, skipped", invalid
+            )
         out = Path(outdir)
         if not out.is_dir():
             raise NotADirectoryError(f"Not a directory: {out}")
@@ -298,16 +413,25 @@ class IgtMarkdown:
     @staticmethod
     def _write_block(f: TextIO, block: IgtBlock, align: Align) -> None:
         view = block.view
-        metadata = block.metadata[:2] + [("paragraph", str(view.paragraph))]
+        identifier = view.id if _ATTR_ID.match(view.id) else ""
+        pairs = [] if identifier else [("sent_id", view.id)]
+        pairs += [block.metadata[1], ("paragraph", str(view.paragraph))]
         if align == "morph":
             counts = [len(w.get(Morph)) for w in view.sentence.get(Word)]
-            metadata.append(("morphs", " ".join(map(str, counts))))
-        metadata += [(k, v) for k, v in block.metadata[2:] if k not in RESERVED_KEYS]
-        metadata.append(("setting", block.setting))
+            pairs.append(("morphs", " ".join(map(str, counts))))
+        pairs += [
+            (k, one_line(v))
+            for k, v in block.metadata[2:]
+            if k not in RESERVED_KEYS and is_attribute_key(k)
+        ]
+        pairs.append(("setting", block.setting))
         f.write("\n")
-        f.write(f"{FENCE} {{" + ", ".join(f"{key(k)}: {quote(v)}" for k, v in metadata) + "}\n")
+        f.write(f"{FENCE} {format_attributes(identifier, [IGT_CLASS], pairs)}\n")
         for line in block.lines:
-            f.write(escape_line(" ".join(line.cells) or EMPTY_FIELD) + "\n")
+            text = " ".join(line.cells)
+            if line.spec.sentence_level:
+                text = " ".join(text.split())  # as pandoc reads it: no leading or double spaces
+            f.write(escape_markdown(text or EMPTY_FIELD) + "\n")
         f.write(f"{FENCE}\n")
 
     # ------------------------------------------------------------ reading
@@ -387,28 +511,31 @@ class IgtMarkdown:
     def _iter_blocks(
         path: Path, lines: list[str], start: int
     ) -> Iterator[tuple[int, dict[str, str], list[str]]]:
-        """Yield ``(line number, metadata, lines)`` per block; other text is ignored."""
+        """Yield ``(line number, attributes, lines)`` for each div of class ``igt``.
+
+        Other text, including other divs, is ignored. Blank lines inside a block are
+        skipped; Markdown escapes are removed from the lines.
+        """
         i = start
         while i < len(lines):
-            line = lines[i]
-            if line.startswith(FENCE) and line.rstrip() != FENCE:
-                lineno = i + 1
-                try:
-                    metadata = parse_metadata(line[len(FENCE) :])
-                except ValueError as e:
-                    raise InvalidDocumentError(f"{path}:{lineno}: block metadata: {e}") from None
+            lineno = i + 1
+            try:
+                fence = parse_fence(lines[i])
+            except ValueError as e:
+                raise InvalidDocumentError(f"{path}:{lineno}: block attributes: {e}") from None
+            if fence is not None and IGT_CLASS in fence[1]:
+                identifier, _, attributes = fence
+                if identifier:
+                    attributes.setdefault("sent_id", identifier)
                 body: list[str] = []
                 i += 1
-                while i < len(lines) and lines[i].rstrip() != FENCE:
-                    body.append(unescape_line(lines[i]))
+                while i < len(lines) and not _CLOSE_FENCE.match(lines[i]):
+                    if lines[i].strip():
+                        body.append(unescape_markdown(lines[i]))
                     i += 1
                 if i == len(lines):
                     raise InvalidDocumentError(f"{path}:{lineno}: block not closed by '{FENCE}'")
-                yield lineno, metadata, body
-            elif line.rstrip() == FENCE:
-                raise InvalidDocumentError(
-                    f"{path}:{i + 1}: block without metadata (a setting is required)"
-                )
+                yield lineno, attributes, body
             i += 1
 
 

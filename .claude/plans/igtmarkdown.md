@@ -16,6 +16,11 @@ Second round (2026-11-27), all done:
 - The format gained `paragraph` and (with `align: morph`) `morphs` block keys, so that a file can
   be read back with its paragraphs and words.
 
+Third round (2026-11-27): the block metadata moved to pandoc attribute syntax
+(`::: {#sent_id .igt key="value"}`), and the IGT lines are backslash-escaped
+for pandoc Markdown. The pandoc renderer became a plain Lua filter: pandoc parses the file.
+§3.4 below describes the former syntax.
+
 First round notes: The defaults
 marked 🔸 were kept, except the `fields` mapping in the front matter (§3.2) and the `igtmd`
 alias, which were not done. The punctuation side issue (§6.6) and §7 remain open. The

@@ -114,8 +114,8 @@ inside a cell is written `_` so that the cells stay aligned.
 
 ## igtmarkdown
 
-Each text becomes a `.igt.md` Markdown file with a YAML front matter and one
-fenced block per sentence. The `setting` of a block lists its lines:
+Each text becomes a `.igt.md` pandoc Markdown file with a YAML front matter and one
+fenced div of class `igt` per sentence, whose attributes hold the sentence metadata. The `setting` of a block lists its lines:
 
 | Item | Line |
 |---|---|
@@ -136,10 +136,11 @@ language.
 The files can be corrected by hand and read back with `-f igtmarkdown`. Use `--align morph` for
 that: with word alignment, the morphs of a word cannot be split again.
 
-They render as aligned interlinear examples with pandoc (HTML, docx, PDF…):
+They render as aligned interlinear examples with pandoc (HTML, docx, PDF…), using the Lua
+filter included in the package:
 
 ```console
-$ pandoc -f "$(python -m igtcorpus.pandoc)" outdir/2014T1.igt.md -s -o 2014T1.html
+$ pandoc outdir/2014T1.igt.md --lua-filter "$(python -m igtcorpus.pandoc)" -s -o 2014T1.html
 ```
 
 ```markdown
@@ -154,7 +155,7 @@ fields:
   …
 ---
 
-::: {sent_id: "T1__1", origin_s_id: "1.1", paragraph: "1", morphs: "1 2", setting: "a:w,a:m,c:m,s:m,g:m,t"}
+::: {#T1__1 .igt origin_s_id="1.1" paragraph="1" morphs="1 2" setting="a:w,a:m,c:m,s:m,g:m,t"}
 a mami-mo
 a mami -mo
 a_2 mami -mo

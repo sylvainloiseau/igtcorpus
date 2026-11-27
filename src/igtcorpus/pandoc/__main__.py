@@ -1,5 +1,5 @@
-"""Print the path of the igtmarkdown pandoc reader: ``pandoc -f "$(python -m igtcorpus.pandoc)"``."""
+"""Print the path of the igtmarkdown pandoc filter: ``pandoc --lua-filter "$(python -m igtcorpus.pandoc)"``."""
 
-from igtcorpus.pandoc import READER
+from igtcorpus.pandoc import FILTER
 
-print(READER)
+print(FILTER)
