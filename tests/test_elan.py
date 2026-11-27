@@ -75,3 +75,9 @@ def test_children_in_order_uses_previous_chain():
 
 def test_paragraphs_of_empty_list():
     assert ElanCorpoAfr._make_paragraphs([]) == []
+
+
+def test_text_id_is_the_file_name(eaf_file):
+    [text] = ElanCorpoAfr.read(eaf_file).get(Text)
+    assert text.properties["id"] == "BEJ_MV_CONV_01_RICH"
+    assert text.properties["source"] == str(eaf_file)

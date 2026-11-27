@@ -99,7 +99,10 @@ def _report_field_problems(problems: list[FieldProblem]) -> None:
 def _field_mapping(
     args: argparse.Namespace, olang: str | None = None, mlang: str | None = None
 ) -> FieldMapping:
-    fields = FieldMapping.flex(olang, mlang)
+    if formats.canonical(args.fromformat) == "elan":
+        fields = FieldMapping.elan()
+    else:
+        fields = FieldMapping.flex(olang, mlang)
     overrides = {
         attr: getattr(args, attr)
         for attr in _FIELD_OPTIONS.values()
@@ -157,7 +160,8 @@ def igtc_parser() -> argparse.ArgumentParser:
     text = parser.add_argument_group(
         "conll, plain and igtmarkdown options",
         "Property names default to the FLEx export conventions built from -l and -m "
-        "(e.g. txt_<l>, cf_<l>, gls_<m>, msa_<m>); each one can be overridden.",
+        "(e.g. txt_<l>, cf_<l>, gls_<m>, msa_<m>), or for ELAN input to the names of the "
+        "ELAN reader (txt, gls, ft); each one can be overridden.",
     )
     text.add_argument(
         "--olanguage",
@@ -234,7 +238,14 @@ def igtc(argv: Sequence[str] | None = None) -> int:
         corpus = formats.read(args.fromformat, args.input)
         fields = None
         if formats.canonical(args.toformat) in formats.DIRECTORY_OUTPUT:
-            fields = _field_mapping(args, *_languages(args, corpus))
+            if formats.canonical(args.fromformat) == "elan":
+                if args.olanguage or args.mlanguage:
+                    LOGGER.warning(
+                        "-l and -m are ignored for ELAN input (its items have no language)"
+                    )
+                fields = _field_mapping(args)
+            else:
+                fields = _field_mapping(args, *_languages(args, corpus))
             _report_field_problems(check_fields(corpus, fields))
         formats.write(
             args.toformat,

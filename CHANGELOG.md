@@ -43,6 +43,9 @@
 - Grew JSON: node ids collided between siblings; the corpus was modified when written.
 - `CorpusFactory` did not record the properties of non-terminal units and its
   counts were off by one.
+- ELAN input: translations never reached the plain-text, igtmarkdown and CoNLL-U output (the
+  CLI looked for `gls` instead of `ft`). The CLI now uses `FieldMapping.elan()` for ELAN input;
+  texts have an `id` property (the file name), used as output file name instead of `0`.
 - ELAN reader crashed on missing tiers, sentences without words, empty files and
   unaligned time slots; morph order now follows the ELAN annotation chain.
 - CoNLL-U / plain text: files written as UTF-8, file names sanitised and made unique,

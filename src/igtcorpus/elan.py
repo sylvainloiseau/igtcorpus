@@ -11,7 +11,11 @@ see :class:`TierNames`)::
     ge@SP    glosses              (child of mb)
 
 Sentences of all participants are ordered by start time; consecutive sentences
-of the same participant form a paragraph.
+of the same participant form a paragraph. The text has the properties ``id`` (the
+file name without extension) and ``source`` (the path); sentences ``id``, ``ft``
+(free translation), ``participant``, ``start`` and ``end`` (ms); words ``txt``
+and ``id``; morphs ``txt``, ``gls`` and ``id``. :meth:`FieldMapping.elan
+<igtcorpus.fields.FieldMapping.elan>` maps them for the text writers.
 """
 
 from __future__ import annotations
@@ -19,6 +23,7 @@ from __future__ import annotations
 import logging
 import os
 from dataclasses import dataclass
+from pathlib import Path
 
 from pympi.Elan import Eaf
 
@@ -68,7 +73,8 @@ class ElanCorpoAfr:
         sentences.sort(key=lambda s: (s[0], s[1]))
 
         text = Text(
-            {"source": os.fspath(filename)}, cls._make_paragraphs([s for _, _, s in sentences])
+            {"id": Path(filename).stem, "source": os.fspath(filename)},
+            cls._make_paragraphs([s for _, _, s in sentences]),
         )
         return Corpus({}, [text])
 

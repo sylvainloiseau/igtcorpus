@@ -77,7 +77,8 @@ gitignored files.
 - SAX tables: columns are a MultiIndex `(type, lang)` (lang `""` if absent) plus `(".parent", "")`.
   That column is Int64: the row of the parent unit in the level above, `<NA>` for texts.
 - ELAN: per participant `SP`, tiers `ref@SP` (time-aligned), `tx@SP`, `ft@SP`, `mot@SP`, `mb@SP`,
-  `ge@SP`. Sentences get `id`, `ft`, `participant`, `start`, `end` (ms, strings). Morph and word
+  `ge@SP`. The text gets `id` (file stem) and `source`; sentences get `id`, `ft`, `participant`,
+  `start`, `end` (ms, strings). The CLI uses `FieldMapping.elan()` for ELAN input, not `flex()`. Morph and word
   order follows the ELAN "previous annotation" chain.
 
 ## Commands

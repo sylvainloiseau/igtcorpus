@@ -86,6 +86,25 @@ class FieldMapping:
             morph_extra_fields=(("Gloss", make_key("gls", mlang)),),
         )
 
+    @classmethod
+    def elan(cls) -> FieldMapping:
+        """Mapping for corpora read by :class:`~igtcorpus.elan.ElanCorpoAfr`: forms ``txt``,
+        glosses ``gls``, sentence id ``id``, translation ``ft``; no lemma, part of speech
+        or punctuation."""
+        return cls(
+            text_id_field="id",
+            sentence_id_field="id",
+            sentence_ft_field="ft",
+            word_txt_field="txt",
+            word_punct_field=None,
+            morph_txt_field="txt",
+            morph_lemma_field=None,
+            homonym_field=None,
+            morph_pos_field=None,
+            morph_gloss_field="gls",
+            morph_extra_fields=(("Gloss", "gls"),),
+        )
+
 
 @dataclass
 class SentenceView:

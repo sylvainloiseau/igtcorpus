@@ -145,3 +145,23 @@ def test_no_field_check_for_other_formats(data_dir, tmp_path, capsys):
         == 0
     )
     assert capsys.readouterr().err == ""
+
+
+@pytest.mark.parametrize("fmt", ["plain", "igtmarkdown", "conll"])
+def test_elan_translations_and_ids(eaf_file, tmp_path, capsys, fmt):
+    """ELAN input uses FieldMapping.elan(): translations (ft) reach the output."""
+    out = tmp_path / "out"
+    assert igtc(["-i", str(eaf_file), "-o", str(out), "-f", "elan", "-t", fmt]) == 0
+    assert capsys.readouterr().err == ""  # no field-mapping warning
+    [f] = out.iterdir()
+    assert f.name.startswith("BEJ_MV_CONV_01_RICH.")
+    content = f.read_text(encoding="utf-8")
+    marker = {"plain": "\n-T: Er,\n", "igtmarkdown": "\nEr,\n", "conll": "\n# text_en = Er,\n"}
+    assert marker[fmt] in content
+    assert 'origin_s_id="a4931"' in content or "origin_s_id = a4931" in content
+
+
+def test_elan_ignores_languages(eaf_file, tmp_path, capsys):
+    args = ["-i", str(eaf_file), "-o", str(tmp_path / "o"), "-f", "elan", "-t", "plain"]
+    assert igtc([*args, "-l", "bej"]) == 0
+    assert "ignored for ELAN input" in capsys.readouterr().err

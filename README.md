@@ -99,6 +99,10 @@ meta-language (`-m`, e.g. `en`):
 | part of speech | `msa_<m>` |
 | gloss (MISC `Gloss=` in CoNLL-U) | `gls_<m>` |
 
+For ELAN input, the properties are those of the ELAN reader instead (`FieldMapping.elan()`):
+form `txt`, gloss `gls`, translation `ft`, sentence id `id`, and the file name as text id.
+`-l` and `-m` do not apply.
+
 When `-l` or `-m` is not given, it is detected from the document: the most frequent
 language of the morph forms (`txt`) and of the morph glosses (`gls`). igtc says which
 languages it chose. It also warns when a property it needs is not in the document,

@@ -26,3 +26,7 @@ def test_check_fields_reports_absent_required_fields(eaf_file):
     problems = check_fields(ElanCorpoAfr.read(eaf_file), FieldMapping.flex())
     assert {p.key for p in problems} == {"gls", "cf", "msa"}  # ELAN: no lemma, no POS, ft
     assert all(p.similar == () for p in problems)
+
+
+def test_elan_mapping_matches_the_reader(eaf_file):
+    assert check_fields(ElanCorpoAfr.read(eaf_file), FieldMapping.elan()) == []
