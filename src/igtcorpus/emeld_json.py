@@ -1,93 +1,112 @@
-import json
-from igtcorpus.corpusobj import Corpus, Morph, LingUnit, NonTerminalLingUnit, Properties
-from igtcorpus.emeld import Emeld
-from io import StringIO
-from typing import List, Dict, Sequence, Union, MutableMapping, Optional
+"""Read and write a corpus as JSON, following the EMELD structure.
 
-class EmeldJson():
-    """
-    Reading/Writing IGT in JSON with a data model following emeld
-    """
+Each unit is a dictionary with an ``"item"`` key (its properties) and a key
+holding the list of its sub-units::
+
+    {
+      "item": {},
+      "interlinear-text": [
+        {"item": {"title_en": "…"},
+         "paragraph": [
+           {"item": {},
+            "phrase": [
+              {"item": {"gls_en": "…"},
+               "word": [
+                 {"item": {"txt_tww": "…"},
+                  "morph": [{"item": {"txt_tww": "…", "gls_en": "…"}}]}]}]}]}]
+    }
+
+Files written before version 0.1, where sentences were stored under ``"word"``
+instead of ``"phrase"``, can still be read.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from typing import Any
+
+from igtcorpus.corpusobj import Corpus, LingUnit, Morph, NonTerminalLingUnit, Properties
+from igtcorpus.emeld import LEVEL_SPECS
+from igtcorpus.errors import InvalidDocumentError
+
+PathLike = str | os.PathLike[str]
+
+# JSON keys accepted, at each level below the corpus, for the list of units.
+_LEGACY_JSON_NAMES = {"phrase": ("phrase", "word")}
+
+
+class EmeldJson:
+    """Reading/writing IGT in JSON with a data model following EMELD."""
 
     ITEM = "item"
     EMPTY = ""
 
-    @staticmethod
-    def _walk_corpus(unit: LingUnit, level:int):
-        res  = {} #: MutableMapping[str, Union[MutableMapping[str, str], Sequence[LingUnit]]]
-        res[EmeldJson.ITEM] = {}
-        for k,v in unit.properties.items():
-            res[EmeldJson.ITEM][k] = v or EmeldJson.EMPTY
-        if isinstance(unit, NonTerminalLingUnit) and unit.sub_units is not None:
-            sub_level = Emeld.ORDERED_LEVEL[level][1]
-            res[sub_level] = [EmeldJson ._walk_corpus(u, level+1) for u in unit.sub_units]
+    @classmethod
+    def write(cls, corpus: Corpus, outfile: PathLike, indent: int | None = 4) -> None:
+        """Serialise the corpus as JSON (UTF-8, non-ASCII characters kept as is).
+
+        :param indent: indentation; use ``None`` for a single line (needed by some
+            tools, e.g. the Hugging Face ``datasets`` library).
+        """
+        with open(outfile, "w", encoding="utf-8") as f:
+            json.dump(cls.to_dict(corpus), f, indent=indent, ensure_ascii=False)
+
+    @classmethod
+    def read(cls, inputfile: PathLike) -> Corpus:
+        with open(inputfile, encoding="utf-8") as f:
+            try:
+                d = json.load(f)
+            except json.JSONDecodeError as e:
+                raise InvalidDocumentError(f"{inputfile}: {e}") from e
+        return cls.from_dict(d)
+
+    @classmethod
+    def to_dict(cls, corpus: Corpus) -> dict[str, Any]:
+        return cls._walk_corpus(corpus, 0)
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> Corpus:
+        if not isinstance(d, dict):
+            raise InvalidDocumentError("the JSON document must be an object")
+        sub_units = cls._read_sub_units(d, 0)
+        return Corpus(cls._read_properties(d), sub_units)
+
+    @classmethod
+    def _walk_corpus(cls, unit: LingUnit, level: int) -> dict[str, Any]:
+        res: dict[str, Any] = {
+            cls.ITEM: {k: (cls.EMPTY if v is None else v) for k, v in unit.properties.items()}
+        }
+        if isinstance(unit, NonTerminalLingUnit) and level < len(LEVEL_SPECS):
+            res[LEVEL_SPECS[level].json_name] = [
+                cls._walk_corpus(u, level + 1) for u in unit.sub_units
+            ]
         return res
 
     @classmethod
-    def read(cls, inputfile: str) -> Corpus:
-      with open(inputfile, "r") as f:
-        d = json.load(f)
-      return EmeldJson._dicttoLingUnit(d, -1)
-
-    @staticmethod
-    def _dicttoLingUnit(level: Dict, level_index: int) -> Corpus:
-      properties: Properties = {}
-      sub_unit: List[LingUnit] = []
-      if EmeldJson.ITEM in level:
-          items = level[EmeldJson.ITEM]
-          for k,v in items.items():
-            properties[ k ] = v or EmeldJson.EMPTY
-      if (level_index + 1) < len(Emeld.ORDERED_LEVEL):
-          sub_level_name = Emeld.ORDERED_LEVEL[level_index + 1][1] 
-          if sub_level_name in level and level[sub_level_name] is not None:
-            sublevels_in = level[sub_level_name]
-            sublevels_out = [ EmeldJson._dicttoLingUnit(sublevel, level_index + 1) for sublevel in sublevels_in]
-            sub_unit = sublevels_out
-      res:LingUnit
-      if level_index == -1:
-          res = Corpus(properties, sub_unit)
-      elif level_index == 4:
-          res = Morph(properties)
-      else:
-          res = Emeld.ORDERED_LEVEL[level_index][2](properties, sub_unit)
-      return res
+    def _read_properties(cls, d: dict[str, Any]) -> Properties:
+        items = d.get(cls.ITEM) or {}
+        return {k: (cls.EMPTY if v is None else v) for k, v in items.items()}
 
     @classmethod
-    def write(cls, corpus:Corpus, outfile: str, indent: Optional[int] = 4):
-        """
-        turn the corpus into a dictionary and serialise it as json.
-        
-        In the JSON structure, each unit is a dict in a list.
+    def _read_sub_units(cls, d: dict[str, Any], level: int) -> list[LingUnit]:
+        spec = LEVEL_SPECS[level]
+        units_in: list[Any] = []
+        for name in _LEGACY_JSON_NAMES.get(spec.json_name, (spec.json_name,)):
+            if d.get(name) is not None:
+                units_in = d[name]
+                break
+        units: list[LingUnit] = []
+        for u in units_in:
+            properties = cls._read_properties(u)
+            if spec.unit_class is Morph:
+                units.append(Morph(properties))
+            else:
+                sub = cls._read_sub_units(u, level + 1) if level + 1 < len(LEVEL_SPECS) else []
+                units.append(spec.unit_class(properties, sub))  # type: ignore[call-arg]
+        return units
 
-        Each unit as a key 'item' a (dictionary of properties) 
-        and a key 'paragraph', 'phrase', 'word' or 'morph' containing the sub-elements.
-
-        {
-            "interlinear-text": [
-                {
-                    'item': {
-                        'id': 'text1'
-                    },
-                    'paragraph: [
-                        {
-                            'item': {},
-                            'phrase': [
-                                # etc.
-                            ]
-                        }
-                    ]
-                }
-            ]
-        }
-
-        :param str outfile: the file in which to write json struct.
-        :return: None
-        :indent: indent in the json file
-        """
-        res = EmeldJson._walk_corpus(corpus, 0)
-        out_file = open(outfile, "w")
-        json.dump(res, out_file, indent=indent)
-        out_file.close()
-        #with open(outfile, "wb") as f:
-        #  json.dump(res, f, indent=4)
-
+    # Backward compatibility with the former private API.
+    @classmethod
+    def _dicttoLingUnit(cls, d: dict[str, Any], level_index: int = -1) -> Corpus:  # noqa: N802
+        return cls.from_dict(d)
