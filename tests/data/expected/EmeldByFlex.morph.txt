@@ -1,0 +1,352 @@
+# sent_id = 2014T1__1
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 1.1
+-W: a kemiahe simile misene _ minapio motone _ minao meteiolune upasema mifaune _ a ofleine ine aniamo _ minao mane ali fauwo _
+-M: a kemia he simile m- i -se -ne mi napi -o mo- to -ne mi -na -o me- teiolu -ne upase -ma mi- fau -ne a oflei -ne i -ne aniamo mi -na -o m- a -ne a -li fau -wo
+-L: a_2 kemia he_1 simile m- i -se_1 -ne_1 mi_1 napi -o m- tou_1 -ne_1 mi_1 -na_3 -o m- teiolu -ne_1 upase -ma_1 m- fao -ne_1 a_2 oflei -ne_1 i -ne_1 aniamo mi_1 -na_3 -o m- a_1 -ne_1 a_2 -li_7 fao -io
+P: pers n n v v:(Modality1) v v:(Aspect/Modality2) v:(Chaining) n  (o) n n:(Class) v:(Modality1) v v:(Chaining) n  (o) Noun n:(Class) v:(Modality1) v v:(Chaining) n  (he) n:Any v:(Modality1) v v:(Chaining) pers v v:(Chaining) v v:(Chaining) v n  (o) Noun n:(Class) v:(Modality1) v v:(Chaining) pers pro-form v v:(Chaining)
+G: 1SG red_pandanus shoot to_clean ?- to_make -DUR? -MED tree Tree_species -CL10 ?- to_cut -MED tree -DEM2orAssDiwai -CL10 ?- to_bruk -MED sand_bank -DIR ?- to_fall_down -MED 1SG to_turn_around -MED to_go -MED to_want.PAST tree -DEM2orAssDiwai -CL10 ?- to_come -MED 1SG -O to_fight -FIN
+-T: I went to the bush for cleangin shoots of marita. I was cutting a tree napi. The tree broke and fell down on the beach. I turned back (and was about to go) when the tree came and hit me.
+
+# sent_id = 2014T1__2
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 1.2
+-W: mine a miofaune minao a heitolomu fao moteselaio _
+-M: mine a mio- fau -ne mi -na -o a heitolomu fao motesela -io
+-L: meinami a_2 mio-_1 fao -ne_1 mi_1 -na_3 -o a_2 heitolu_1 fao motesele -io
+P: adv pers v:(dir-) v v:(Chaining) n  (o) Noun n:(Class) poss n  (mo) v v v:(Chaining)
+G: after 1SG down- to_fall_down -MED tree -DEM2orAssDiwai -CL10 1SG.POSS bone to_fight to_broke -FIN
+-T: Then I fell down and the tree hit my leg and broke it.
+
+# sent_id = 2014T1__3
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 1.3
+-W: heitolomu fao moteselanami a tole maane nomu uaflowo o satiwe iale iowaio _ a fali kokualowo _
+-M: heitolomu fao motesela -nami a to -le maa- -ne nomu uaflo -wo o sati -we ia -le io -wa -io a fali kokua -lo -wo
+-L: heitolu_1 fao motesele -nami a_2 to_1 -le_1 maa-_2 -ne_3 nomu uaflo -io o_3 sati -we_1 ia_2 -le_1 iowa -ia_2 -io a_2 fali kokua -lo_2 -io
+P: n  (mo) v v v:(Chaining) pers n n:(Num) Attaches to any category Noun adv v v:(Chaining) n n_Npr n:Any n  (he) n:(Num) v v:(Tense) v:(Chaining) pers v adj v:(Aspect/Modality2) v:(Chaining)
+G: bone to_fight to_broke -SEQ 1SG man -PL one- -? DEM2:there to_lay -FIN child Sati -M.SG speech -PL to_sing_c -PST_yesterday -FIN 1SG COMPL bad -COP? -FIN
+-T: Once my leg broken, I laid there alone and I called Sati's boy: "I'm really bad".
+
+# sent_id = 2014T1__4
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 2.1
+-W: meimo eiso honua to honua nle kopulo alo manami _ manami a maha nuane mefanenine pe mimilo ko opsonoma iaio _
+-M: meimo eiso honua to honua nle kopulo a -lo m- a -nami m- a -nami a maha nua -ne m- efaneni -ne pe mi mi -lo ko opsono -ma ia -io
+-L: meimo heiso_1 honua to_1 honua nle kopulo a_2 -lo_3 m- a_1 -nami m- a_1 -nami a_2 maha_1 nua -ne_1 m- efaneni -ne_1 pe_1 mi_1 mi_1 -lo_3 ko opsono -ma_1 ia_1 -io
+P: correlconn n n n n dem adv pers n v:(Modality1) v v:(Chaining) v:(Modality1) v v:(Chaining) pers v v v:(Chaining) v:(Modality1) v v:(Chaining) n n  (o) n  (o) n adv n n:Any v v:(Chaining)
+G: then woman elder man elder DEM2:PL together 1SG -COM ?- to_go -SEQ ?- to_go -SEQ 1SG to_hold to_carry -MED ?- to_hold_and_go -MED stretcher tree tree -INS top village -DIR to_go -FIN
+-T: Then, once all the big women and the big men had arrived, they (?) took me, hold me, and carried me on the top of a "bed", and we went to the village.
+
+# sent_id = 2014T1__5
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 2.2
+-W: meiatouafle honua pasta tomawe a nomo siia malio _
+-M: meiato- uafle honua pasta toma -we a nomo siia mali -o
+-L: meiato- uaflo honua pasta toma_1 -we_1 a_2 nomo_1 sipia mali -io
+P: ?- v n n n_Npr n:Any poss n adj v v:(Chaining)
+G: ?- to_lay elder paster Tom -M.SG 1SG.POSS eye close to_pray -FIN
+-T: While I'm laying I pray with paster Tom.
+
+# sent_id = 2014T1__6
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 2.3
+-W: nomo siia malene maleaplone nemesini asei watio mi ialo eiefi mi _
+-M: nomo siia male -ne male -aplo -ne nemesi -ni asei watio mi ialo eiefi mi
+-L: nomo_1 sipia mali -ne_1 mali -aple -ne_1 nemesi -ni_1 asei watio mi_3 ialo eiefi_2 mi_3
+P: n adj v v:(Chaining) v v:(Aspect/Modality2) v:(Chaining) n n:(NounGenderNumber) n v correlconn ? v correlconn
+G: eye close to_pray -MED to_pray -PRF -MED blood -DEM2 water to_flow COMPAR COMP to_pour_out COMPAR
+-T: While they pray the blood sprung out like water.
+
+# sent_id = 2014T1__7
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 2.4
+-W: asei watio mi ialo meafeaple _ a nomo solune miaiano uaflaio _
+-M: asei watio mi ialo me- afe -aple a nomo solu -ne miaia -no uafla -io
+-L: asei watio mi_3 ialo m- afei -aple a_2 nomo_1 solu -ne_1 miaia -no_8 uaflo -io
+P: n v correlconn ? v:(Modality1) v v:(Aspect/Modality2) pers n v v:(Chaining) v v:(Aspect/Modality2) v v:(Chaining)
+G: water to_flow COMPAR COMP ?- to_jump -PRF 1SG eye to_fall(eye) -MED to_faint -FUT to_lay -FIN
+-T: _
+
+# sent_id = 2014T1__8
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 2.5
+-W: mine mle a mahanuane ko onoma uwo sosuawene osapo _
+-M: mine mle a maha nua -ne ko onoma u- -wo sosua -we -ne o -sapo
+-L: meinami mle a_2 maha_1 nua -ne_1 ko onoma u-_1 -io sosua -we_1 -ne_2 o_2 -sapo
+P: adv pers pers v v v:(Chaining) adv adv v:(dir-) v:(Chaining) n_Npr n:Any Possessive pronoun n  (sapoi) n:(Class)
+G: after 3PL 1SG to_take to_carry -MED top to_house up- -FIN Joshua -M.SG -POSSor house -CL8
+-T: Then they took me and carry me in Joshua's house.
+
+# sent_id = 2014T1__9
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 3.1
+-W: mosuaflenami _ mouaflesene _ honua tomwolo o seilaswolo meli sumwarima iaio _
+-M: m- os uafle -nami mo- uafle -se -ne honua tom -wo -lo o seilas -wo -lo meli sumwari -ma ia -io
+-L: m- usi uaflo -nami m- uaflo -se_1 -ne_1 honua tom -we_1 -lo_3 o_3 seilas -we_1 -lo_3 meli_2 sumwari -ma_1 ia_1 -io
+P: v:(Modality1) adv v v:(Chaining) v:(Modality1) v v:(Aspect/Modality2) v:(Chaining) n n_Npr Noun n n n_Npr Noun n pers n_Npr_toponyme n:Any v v:(Chaining)
+G: ?- inside to_lay -SEQ ?- to_slip, to_lay -DUR? -MED elder Tom -M.SG -COM child Seilas -M.SG -COM 3DU Sumwari -DIR to_go -FIN
+-T: After laying some time, paster Tom and his (the?) son Seilas go to Sumwari.
+
+# sent_id = 2014T1__10
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 3.2
+-W: motor kanu pesia _ ifla motor pesia iaio _
+-M: motor kanu pesia ifla motor pesia ia -io
+-L: motor kanu pesia efla motor pesia ia_1 -io
+P: n n v n n v v v:(Chaining)
+G: motor canoe to_fetch canoe motor to_fetch to_go -FIN
+-T: They go fetch a motor kanu.
+
+# sent_id = 2014T1__11
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 3.3
+-W: meinami toiso snaaitia nefe antonwe motomo nunuane miowaio _
+-M: meinami toiso snaaitia nefe anton -we moto -mo nu- nua -ne mio- wa -io
+-L: meinami toiso sinaetia nefe_1 anton -we_1 motor -mo_1 _ nua -ne_1 mio-_1 ia_1 -io
+P: adv n cardnum n n_Npr n:Any n n:(Class) _ v v:(Chaining) v:(dir-) v v:(Chaining)
+G: so_that morning five day Anton -M.SG motor -CL4 _ to_carry -MED down- to_go -FIN
+-T:  Then saturday morning(?), Anton went down bringing the canoe.
+
+# sent_id = 2014T1__12
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 3.4
+-W: mionami a mioafinami a efla moto uaflenaimwii _ a iowe amwii sumwarima mitetea _ heitofuno _ snaaitia nefe a nomu munweia _ heitofu nonamio a palusemi musuafleneio teio _
+-M: mio- -nami a mio- afi -nami a efla moto uafle -nai -mwii a iowe a -mwii sumwari -ma mi- tete -a heitofu -no snaaitia nefe a nomu m- u -nwe -ia heitofu -no -nami -o a paluse -mi m- us uafle -ne -io tei -o
+-L: mio-_1 -nami a_2 mio-_1 afei -nami a_2 efla motor uaflo -nai -mwii a_2 iowe a_1 -mwii sumwari -ma_1 mi- teto -ia_2 heitofo -no_2 sinaetia nefe_1 a_2 nomu m- u_2 -nwe -ia_2 heitofo -no_2 -nami -o a_2 balu -mi_3 m- usi uaflo -ne_1 -io tei_1 -io
+P: v:(dir-) v:(Chaining) pers v:(dir-) v v:(Chaining) pers n n v v:(Aspect/Modality2) v:(GenderNumber) pers v v v:(GenderNumber) n_Npr_toponyme n:Any v:(Modality1) v v:(Tense) cardnum n:Any cardnum n pers adv v:(Modality1) v n:(NounGenderNumber) v:(Tense) cardnum n:Any v:(Chaining) n:(Class) pers n  (sapoi)sapo Noun v:(Modality1) adv v v:(Chaining) v:(Chaining) v v:(Chaining)
+G: down- -SEQ 1SG down- to_jump -SEQ 1SG canoe motor to_slip, to_lay -IRR -DEM1:SG.M 1SG to_go to_go -DEM1:SG.M Sumwari -DIR up- to_stand_up -PST_yesterday six -DEM2 five day 1SG DEM2:there ?- to_sleep -DEM2:SG.M -PST six -DEM2 -SEQ -CL10 1SG plane -? ?- inside to_slip, to_lay -MED -FIN to_go -FIN
+-T: After he kame down I went upstream and arrive to Sumwari. Friday I slept there. Saturday I went inside the plane and we leaved.
+
+# sent_id = 2014T1__13
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 3.5
+-W: wiwama _
+-M: wiwa -ma
+-L: wiwa -ma_1
+P: n_Npr_toponyme n:Any
+G: Wewak -DIR
+-T: To wewak.
+
+# sent_id = 2014T1__14
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 3.6
+-W: mamise wiwama miofao _
+-M: m- a -mi -se wiwa -ma mio- fao
+-L: m- a_1 -mi_2 -se_1 wiwa -ma_1 mio-_1 fao
+P: v:(Modality1) v v:(Aspect/Modality2) v:(Aspect/Modality2) n_Npr_toponyme n:Any v:(dir-) v
+G: ?- to_go -? -DUR? Wewak -DIR down- to_fall
+-T:  ‎‎The plane landed at Wewak.
+
+# sent_id = 2014T1__15
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 3.7
+-W: kalene meia _ a menenine haussikma miowaio _
+-M: kale -ne mei- a a me- ne -ni -ne haussik -ma mio- wa -io
+-L: kali_1 -ne_3 mei- a_1 a_2 m- ne_1 -ni_2 -ne_1 haussik -ma_1 mio-_1 ia_1 -io
+P: n Noun v:Any v pers v:(Modality1) v v:(Aspect/Modality2) v:(Chaining) n n:Any v:(dir-) v v:(Chaining)
+G: car -? to_go_up(stream)- to_come 1SG ?- to_catch -?FUT.PROX -MED hospital -DIR down- to_go -FIN
+-T:  ‎‎A car kame, take me and go down to the hospital. kar i kam antap kisim i go
+
+# sent_id = 2014T1__16
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 3.8
+-W: miotuaflene kapeno _ kapeno mahanuane _ menenuane omonoma musene _ helenefe iaamela _ fo mineio hausiki nuwo _ mutaano muse _ mutaano musene no touano iefeliia _
+-M: mio- t- uafle -ne kape -no kape -no maha nua -ne me- ne nua -ne omono -ma m- u -se -ne helene -fe iaamela fo mineio hausiki nu -wo mutaano m- u -se mutaano m- u -se -ne no touano iefeliia
+-L: mio-_1 t- uaflo -ne_1 kape -no_4 kape -no_4 maha_1 nua -ne_1 m- ne_1 nua -ne_1 homono -ma_1 m- u_2 -se_1 -ne_1 helene -fe_1 iaamela fo_4 minio haussik nu -io mutaano m- u_2 -se_1 mutaano m- u_2 -se_1 -ne_1 no_3 touano iefelia
+P: v:(dir-) Verb v v:(Chaining) n Noun n Noun v v v:(Chaining) v:(Modality1) v v v:(Chaining) <Not Sure> n:Any v:(Modality1) v v:(Aspect/Modality2) v:(Chaining) n  (fe) n:(Class) v adv adv n v v:(Chaining) v v:(Modality1) v v:(Aspect/Modality2) v v:(Modality1) v v:(Aspect/Modality2) v:(Chaining) dem n  (fo) cardnum
+G: down- ?- to_slip, to_lay -MED sunday -? sunday -? to_take to_carry -MED ?- to_catch to_carry -MED inside -DIR ?- to_stay -DUR? -MED leg -CL6 to_correct TEM_LOC so_that hospital to_stay -FIN to_stay ?- to_stay -DUR? to_stay ?- to_stay -DUR? -MED here moon two
+-T: The sunday I go down to the hospital and stay there. They work on the leg.  I stay in the hospital for two month.
+
+# sent_id = 2014T1__17
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 3.9
+-W: a touano muatetelifo imwii ieniposla ienisefo umwii tioifo umwii toseainofowo no motouinamino _
+-M: a touano muateteli -fo i -mwii ienipo -sla ienise -fo u -mwii tioi -fo u -mwii toseai no -fo -wo no motouinami -no
+-L: a_2 touano muateteli -fo i -mwii ienipe -sla ieniso -fo u_2 -mwii tioi -fo u_2 -mwii tuasi no_1 -fo -io no_1 motoinami -no_6
+P: pers n  (fo) n n:(Class) v v:(GenderNumber) n Noun n n:(Class) v v:(GenderNumber) cardnum n:(Class) v v:(GenderNumber) n  (ai) n  (mo) n:(Class) v:(Chaining) n  (mo) cardnum Noun
+G: 1SG moon august -CL2 to_go -DEM1:SG.M october -? november -CL2 to_stay -DEM1:SG.M november -CL2 to_stay -DEM1:SG.M december week -CL2 -FIN week two -TEMPORAL_ou_CL
+-T: I stay steptember, october, november, december, and then the first week and the second week.
+
+# sent_id = 2014T1__18
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 3.10
+-W: no motouinaminowo mle a helefe miotauwo _
+-M: no motouinami -no -wo mle a helefe mio tau -wo
+-L: no_1 motoinami -no_6 -io mle a_2 helefe mio_2 tou_1 -io
+P: n  (mo) cardnum Noun v:(Chaining) pers poss n v v v:(Chaining)
+G: week two -TEMPORAL_ou_CL -FIN DEM1:3PL.all 1SG.POSS leg to_go_down to_cut -FIN
+-T: After two weeks they cut my leg.
+
+# sent_id = 2014T1__19
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 4.1
+-W: meinamio toulei no _ saainaminowo touleinowo waio _ heisefe balusemi sumwarima waiaio _
+-M: meinami -o toulei no saai nami -no -wo toulei -no -wo wa- -io heisefe baluse -mi sumwari -ma wa- ia -io
+-L: meinami -o toulei no_1 saai_2 nami -no_6 -io toulei -no_6 -io wa-_1 -io eisefe balusi -mi_3 sumwari -ma_1 wa-_1 ia_6 -io
+P: adv n:(Class) cardnum n  (mo) n adv Noun v:(Chaining) cardnum Noun n:Any v:(Modality1) v:(Chaining) adv n Noun n_Npr_toponyme n:Any v:(Modality1) v v:(Chaining)
+G: after -CL10 three week ? then -TEMPORAL_ou_CL -FIN three -TEMPORAL_ou_CL -FIN back- -FIN back plane -? Sumwari -DIR back- to_go.PAST -FIN
+-T: After (? times) I kame back to sumwari with the plane.
+
+# sent_id = 2014T1__20
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 4.2
+-W: minio a mutaano mulusene _
+-M: minio a mutaano mulu -se -ne
+-L: minio a_2 mutaano mulu -se_1 -ne_1
+P: adv pers v v v:(Aspect/Modality2) v:(Chaining)
+G: so_that 1SG to_stay to_stay? -DUR? -MED
+-T: stap i go...
+
+# sent_id = 2014T1__21
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 4.3
+-W: helenefe hopalumo oplasi _
+-M: helene -fe hopalu -mo oplasi
+-L: helene -fe_1 hopalu -mo_1 oplasi
+P: n  (fe) n:(Class) n  (mo) n:(Class) v
+G: leg -CL6 wound -CL4 to_dry
+-T: the leg wound dried
+
+# sent_id = 2014T1__22
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 4.4
+-W: mooplasiaple _ a moni siomole moholua _ a eisefe waio _
+-M: mo- oplasi -aple a moni siomo -le mo- holua a eisefe wa- -io
+-L: m- oplasi -aple a_2 moni siomo -le_1 m- holua a_2 eisefe wa-_1 -io
+P: v:(Modality1) v v:(Aspect/Modality2) pers n n n:(Num) v:(Modality1) v pers adv v:(Modality1) v:(Chaining)
+G: ?- to_dry -PRF 1SG money work -PL ?- to_work 1SG back again -FIN
+-T: Once completely dried, I made some money and went back (again 2015.p. 50).
+
+# sent_id = 2014T1__23
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 5.1
+-W: wamine wiwakma wamiteteaio _
+-M: wa- m- i -ne wiwak -ma wa- mi- tete a -io
+-L: wa-_1 m- i -ne_1 wiwa -ma_1 wa-_1 mi- teto a_1 -io
+P: v:(Modality1) v:(Modality1) v v:(Chaining) n_Npr_toponyme n:Any v:(Modality1) v:(Modality1) v v v:(Chaining)
+G: back- ?- to_go -MED Wewak -DIR back- up- to_arrive to_go -FIN
+-T: I arrived at Wewak.
+
+# sent_id = 2014T1__24
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 5.2
+-W: sipimi museselaio _
+-M: sipi -mi m- use sela -io
+-L: sipi -mi_1 m- usi sele_1 -io
+P: n n:(Class) v:(Modality1) adv v v:(Chaining)
+G: ship -CL5 ?- inside to_sit -FIN
+-T: I sit down in a boat.
+
+# sent_id = 2014T1__25
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 5.3
+-W: tewalo meten _ metenoma miaaiteteaio _ kalimi museselaio _ tewalo lei _
+-M: te -wa -lo meten meteno -ma miaa- i tete a -io kali -mi m- use sela -io te -wa -lo lei
+-L: te_2 -ia_2 -lo_4 meten meten -ma_1 miʔa- i teto a_1 -io kali_1 -mi_1 m- usi sele_1 -io te_2 -ia_2 -lo_4 lei_2
+P: v v:(Tense) v:(Tense) n_Npr_toponyme n_Npr_toponyme n:Any v:(dir-) v v v v:(Chaining) n n:(Class) v:(Modality1) adv v v:(Chaining) v v:(Tense) v:(Tense) n_Npr_toponyme
+G: to_go -PST_yesterday -PAST Madang Madang -DIR crossing to_go to_arrive to_go -FIN car -CL5 ?- inside to_sit -FIN to_go -PST_yesterday -PAST Lae
+-T: The ship arrived to Madang. I go into a car and go to Lae.
+
+# sent_id = 2014T1__26
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 5.4
+-W: leima mene no kopulo waaimo _
+-M: lei -ma mene no kopulo waai -mo
+-L: lei_2 -ma_1 meinami no_1 kopulo waai_1 -mo_1
+P: n_Npr_toponyme n:Any adv n  (mo) adv cardnum n:(Class)
+G: Lae -DIR after week together one -CL4
+-T: At Lae I stay one complete week. I take a false leg and then, I came back.
+
+# sent_id = 2014T1__27
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 5.5
+-W: minami a hele iafenaale helefe menenami heisefe waiaio _
+-M: minami a hele iafena helefe me- ne -nami heisefe wa- ia -io
+-L: minami a_2 hele_1 iafena helefe m- ne_1 -nami eisefe wa-_1 ia_6 -io
+P: adv pers n adj n v:(Modality1) v v:(Chaining) adv v:(Modality1) v v:(Chaining)
+G: then 1SG leg fake leg ?- to_catch -SEQ back back- to_go.PAST -FIN
+-T: Then I (bought?) a false leg and (kisim pinis) went back.
+
+# sent_id = 2014T1__28
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 6.1
+-W: wamase opsonoma teteaio _
+-M: wa- ma -se opsono -ma tete a -io
+-L: wa-_1 ma -se_1 opsono -ma_1 teto a_1 -io
+P: v:(Modality1) v v:(Aspect/Modality2) n n:Any v v v:(Chaining)
+G: back- to_go -DUR? village -DIR to_stand_up to_go -FIN
+-T: I arrived to the village.
+
+# sent_id = 2014T1__29
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 6.2
+-W: mine a honu umwiina _ a fefe sinali inane o sihomo nasi nasela _
+-M: m- i -ne a honu u -mwii -na a fefe sinali inane o sihomo nasi nasela
+-L: m- i -ne_1 a_2 honu u_2 -mwii -na_1 a_2 fefe sinali inane o_2 sihomo nasi nasela
+P: v:(Modality1) v v:(Chaining) pers adv v v:(GenderNumber) v:(Aspect/Modality2) pers n  (mo) n n n  (sapoi) n adv
+G: ?- to_go -MED 1SG here;there to_stay -DEM1:SG.M -?INTSFIER? 1SG taro sweet_potato gaden_work house work and_so_on
+-T: Then I slept here, I work taro, sweet potato, garden, hause, work... algeta
+
+# sent_id = 2014T1__30
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 6.3
+-W: nemle muholualimwiina fonaneli lowalo lomwiio _
+-M: nem -le mu- holua -li -mwii -na fonane -li lo -wa -lo lo -mwiio
+-L: nem -le_1 mu- holua -li_2 -mwii -na_1 fonane -li_1 lo_2 -wa -lo_2 lo_2 -mwii
+P: pers n:(Num) v:(dir-) v v:(Tense) v:(GenderNumber) v:(Aspect/Modality2) adv Pro-form v v:(Aspect/Modality2) v:(Aspect/Modality2) v v:(GenderNumber)
+G: all -PL up- to_work -? -DEM1:SG.M -?INTSFIER? today -? to_have -? -COP? to_be -DEM1:SG.M
+-T: Today I do (have ?) all kind of work.
+
+# sent_id = 2014T1__31
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 6.4
+-W: a lomwii yo a fali lomwii _
+-M: a lo -mwii yo a fali lo -mwii
+-L: a_2 lo_2 -mwii yo a_2 fali lo_2 -mwii
+P: pers v v:(GenderNumber) adv pers v v v:(GenderNumber)
+G: 1SG to_be_INSISTING -DEM1:SG.M yes 1SG COMPL to_be_INSISTING -DEM1:SG.M
+-T: (contexte: yu gat kaikai?) yes, mi gat sampla.
+
+# sent_id = 2014T1__32
+# doc_id = 2014T1
+# doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
+# origin_s_id = 6.5
+-W: waai mehelia nemehe _
+-M: waai mehe -lia nemehe
+-L: waai_1 mehe -liia nemehe
+P: cardnum pers Noun pro
+G: one DEM1:DEM4_it -? DEM2:DEM1:DEM4_this
+-T: That' all.
+

@@ -1,3 +1,5 @@
+import pytest
+
 from igtcorpus.emeld import Emeld
 from igtcorpus.fields import FieldMapping
 from igtcorpus.plaintext import PlainText
@@ -43,3 +45,13 @@ def test_write_flex_file(flex_file, tmp_path):
     content = f.read_text(encoding="utf-8")
     assert content.count("# sent_id = ") == 32
     assert content.count("\n-T: ") == 32
+
+
+@pytest.mark.parametrize("align", ["word", "morph"])
+def test_golden_flex_output(flex_file, data_dir, tmp_path, align):
+    """Byte-for-byte comparison with a reference output (regenerate on intended changes)."""
+    [f] = PlainText.write(
+        Emeld.read(flex_file), tmp_path, fields=FieldMapping.flex("tww", "en"), align=align
+    )
+    expected = data_dir / "expected" / f"EmeldByFlex.{align}.txt"
+    assert f.read_text(encoding="utf-8") == expected.read_text(encoding="utf-8")
