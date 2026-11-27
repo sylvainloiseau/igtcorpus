@@ -1,6 +1,6 @@
 from igtcorpus.corpusobj import Corpus, Text
 from igtcorpus.emeld import Emeld
-from igtcorpus.json import EmeldJson
+from igtcorpus.emeld_json import EmeldJson
 import pytest
 
 class TestToJson():

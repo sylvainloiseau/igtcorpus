@@ -8,7 +8,7 @@ from igtcorpus.elan import ElanCorpoAfr
 from igtcorpus.corpusobj import Corpus
 from igtcorpus.emeld import Emeld
 from igtcorpus.emeld_reader import EmeldReader, EmeldSpecDict, LevelSpec
-from igtcorpus.json import EmeldJson
+from igtcorpus.emeld_json import EmeldJson
 from igtcorpus.grewjson import GrewJson
 from igtcorpus.conll import Conll
 from igtcorpus.plaintext import PlainText

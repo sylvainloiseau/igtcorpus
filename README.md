@@ -99,7 +99,7 @@ options:
 from igtcorpus.elan import ElanCorpoAfr
 from igtcorpus.igt import Corpus
 from igtcorpus.emeld import Emeld
-from igtcorpus.json import EmeldJson
+from igtcorpus.emeld_json import EmeldJson
 
 # Read...
 # - EAF (elan) file

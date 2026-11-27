@@ -1,0 +1,98 @@
+<?xml version="1.0"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+<xs:element name="document">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="interlinear-text" minOccurs="1"  maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+
+<xs:element name="interlinear-text">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="item" minOccurs="0"/>
+      <xs:element name="paragraphs" minOccurs="0" maxOccurs="1"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+
+<xs:element name="paragraphs">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="paragraph" minOccurs="0"  maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+
+<xs:element name="paragraph">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="item" minOccurs="0"/>
+      <xs:element name="phrases" minOccurs="0" maxOccurs="1"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+
+<xs:element name="phrases">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="phrase" minOccurs="0"  maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+
+<xs:element name="phrase">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="item" minOccurs="0"/>
+      <xs:element name="words" minOccurs="0" maxOccurs="1"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+
+<xs:element name="words">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="word" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+
+<xs:element name="word">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="item" minOccurs="0"/>
+      <xs:element name="morphemes" minOccurs="0" maxOccurs="1"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+
+<xs:element name="morphemes">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="morph" minOccurs="0"  maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+
+<xs:element name="morph">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="item" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+
+<xs:element name="item">
+  <xs:complexType>
+    <xs:simpleContent>
+      <xs:extension base="xs:string">
+        <xs:attribute name="type" type="xs:string" />
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+</xs:element>
+
+</xs:schema>

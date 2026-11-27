@@ -1,0 +1,109 @@
+<grammar xmlns="http://relaxng.org/ns/structure/1.0">
+
+<start>
+  <element name="document">
+    <oneOrMore>
+      <ref name="interlinear-text"/>
+    </oneOrMore>
+  </element>
+</start>
+  
+<define name="interlinear-text">
+  <element name="interlinear-text">
+	<interleave>
+      <zeroOrMore>
+        <ref name="item"/>
+      </zeroOrMore>
+      <optional>
+        <ref name="paragraphs"/>
+      </optional>
+    </interleave>
+  </element>
+</define>
+
+<define name="paragraphs">
+  <element name="paragraphs">
+    <oneOrMore>
+      <ref name="paragraph"/>
+    </oneOrMore>
+  </element>
+</define>
+
+<define name="paragraph">
+  <element name="paragraph">
+	<interleave>
+      <zeroOrMore>
+        <ref name="item"/>
+      </zeroOrMore>
+      <optional>
+        <ref name="phrases"/>
+      </optional>
+    </interleave>
+  </element>
+</define>
+
+<define name="phrases">
+  <element name="phrases">
+    <oneOrMore>
+      <ref name="phrase"/>
+    </oneOrMore>
+  </element>
+</define>
+
+<define name="phrase">
+  <element name="phrase">
+	<interleave>
+      <zeroOrMore>
+        <ref name="item"/>
+      </zeroOrMore>
+      <optional>
+        <ref name="words"/>
+      </optional>
+    </interleave>
+  </element>
+</define>
+
+<define name="words">
+  <element name="words">
+    <oneOrMore>
+      <ref name="word"/>
+    </oneOrMore>
+  </element>
+</define>
+
+<define name="word">
+  <element name="word">
+	<interleave>
+      <zeroOrMore>
+        <ref name="item"/>
+      </zeroOrMore>
+      <optional>
+        <ref name="morphemes"/>
+      </optional>
+    </interleave>
+  </element>
+</define>
+
+<define name="morphemes">
+  <element name="morphemes">
+    <oneOrMore>
+      <ref name="morph"/>
+    </oneOrMore>
+  </element>
+</define>
+
+<define name="morph">
+  <element name="morph">
+      <zeroOrMore>
+        <ref name="item"/>
+      </zeroOrMore>
+  </element>
+</define>
+
+<define name="item">
+	<attribute name="type">
+        <text/>
+    </attribute>
+</define>
+
+</grammar>

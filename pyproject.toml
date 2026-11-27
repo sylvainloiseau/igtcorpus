@@ -1,10 +1,72 @@
 [build-system]
-requires=[
-  "setuptools>=42",
-  "wheel"
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "igtcorpus"
+version = "0.1.0"
+description = "Converters for IGT (interlinear glossed text) corpora: EMELD/FLEx, ELAN, JSON, CoNLL-U, plain text, Grew."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Sylvain Loiseau", email = "sylvain.loiseau@univ-paris13.fr" }]
+requires-python = ">=3.10"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Text Processing :: Linguistic",
 ]
-build-backend="setuptools.build_meta"
+dependencies = [
+    "lxml>=4.6.3",
+    "pympi-ling>=1.70.2",
+    "pandas>=2.0",
+]
+
+[project.optional-dependencies]
+rdf = ["rdflib>=6.1.1"]
+dev = [
+    "pytest>=7",
+    "mypy>=1.8",
+    "ruff>=0.5",
+    "pandas-stubs",
+    "lxml-stubs",
+    "rdflib>=6.1.1",
+]
+
+[project.urls]
+Homepage = "https://github.com/sylvainloiseau/igt-tools"
+"Bug Tracker" = "https://github.com/sylvainloiseau/igt-tools/issues"
+
+[project.scripts]
+igtc = "igtcorpus.cli:igtc"
+emeld = "igtcorpus.cli:emeld"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+igtcorpus = ["py.typed", "schema/*.dtd", "schema/*.rng", "schema/*.xsd"]
+
 [tool.pytest.ini_options]
-pythonpath = [
-  "src"
-]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.mypy]
+python_version = "3.10"
+files = ["src/igtcorpus"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["pympi.*", "rdflib.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "A"]
+ignore = ["E501"]
