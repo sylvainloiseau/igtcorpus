@@ -52,10 +52,11 @@ def _add_common_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--log-file", metavar="FILE", help="also write the log to FILE")
 
 
-def _check_readable(parser: argparse.ArgumentParser, path: str) -> None:
+def _check_readable(parser: argparse.ArgumentParser, path: str, allow_dir: bool = False) -> None:
     p = Path(path).expanduser()
-    if not p.is_file():
-        parser.error(f"{path} is not a readable file")
+    if not (p.is_file() or (allow_dir and p.is_dir())):
+        kind = "file or directory" if allow_dir else "file"
+        parser.error(f"{path} is not a readable {kind}")
 
 
 def _field_mapping(args: argparse.Namespace) -> FieldMapping:
@@ -86,7 +87,12 @@ def igtc_parser() -> argparse.ArgumentParser:
         description="Convert between interlinear glossed text formats.",
     )
     _add_common_options(parser)
-    parser.add_argument("--input", "-i", required=True, help="input file")
+    parser.add_argument(
+        "--input",
+        "-i",
+        required=True,
+        help="input file; for igtmarkdown, a file or a directory of *.igt.md files",
+    )
     parser.add_argument(
         "--output",
         "-o",
@@ -98,14 +104,14 @@ def igtc_parser() -> argparse.ArgumentParser:
         "--fromformat",
         "-f",
         required=True,
-        choices=sorted(formats.READERS),
+        choices=formats.names(formats.READERS),
         help="input file format",
     )
     parser.add_argument(
         "--toformat",
         "-t",
         required=True,
-        choices=sorted(formats.WRITERS),
+        choices=formats.names(formats.WRITERS),
         help="output file format",
     )
 
@@ -148,7 +154,15 @@ def igtc_parser() -> argparse.ArgumentParser:
         default=None,
         help="igtmarkdown: lines to write and their order, among o (unsegmented sentence), "
         "a:w, a:m (word, morph forms), c:m (lemmas), s:m (parts of speech), g:m (glosses), "
-        "t (translation); default: o,a:w,a:m,c:m,s:m,g:m,t",
+        "t (translation), each optionally followed by @lang for the same field in another "
+        "language (g:m@tpi); default: o,a:w,a:m,c:m,s:m,g:m,t",
+    )
+    text.add_argument(
+        "--fields-header",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="igtmarkdown: record the property of each line in the front matter, so that "
+        "the files can be read back with their original property names (default: yes)",
     )
     return parser
 
@@ -162,7 +176,9 @@ def igtc(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     _setup_logging(args.verbose, args.log_file)
     LOGGER.info("Arguments: %s", vars(args))
-    _check_readable(parser, args.input)
+    _check_readable(
+        parser, args.input, allow_dir=formats.canonical(args.fromformat) in formats.DIRECTORY_INPUT
+    )
     try:
         corpus = formats.read(args.fromformat, args.input)
         formats.write(
@@ -174,8 +190,9 @@ def igtc(argv: Sequence[str] | None = None) -> int:
             pos_column=args.pos_column,
             align=args.align,
             setting=args.setting,
+            fields_header=args.fields_header,
         )
-    except (IgtError, OSError) as e:
+    except (IgtError, OSError, ValueError) as e:
         LOGGER.error("%s", e)
         return 1
     return 0

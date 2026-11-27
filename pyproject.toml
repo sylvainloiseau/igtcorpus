@@ -46,7 +46,7 @@ emeld = "igtcorpus.cli:main_emeld"
 where = ["src"]
 
 [tool.setuptools.package-data]
-igtcorpus = ["py.typed", "schema/*.dtd", "schema/*.rng", "schema/*.xsd"]
+igtcorpus = ["py.typed", "schema/*.dtd", "schema/*.rng", "schema/*.xsd", "pandoc/*.lua"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

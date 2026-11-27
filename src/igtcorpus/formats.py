@@ -31,6 +31,12 @@ def _read_json(path: str) -> Corpus:
     return EmeldJson.read(path)
 
 
+def _read_igtmarkdown(path: str) -> Corpus:
+    from igtcorpus.igtmarkdown import IgtMarkdown
+
+    return IgtMarkdown.read(path)
+
+
 def _write_emeld(corpus: Corpus, path: str, **_: Any) -> None:
     from igtcorpus.emeld import Emeld
 
@@ -79,6 +85,7 @@ def _write_igtmarkdown(corpus: Corpus, path: str, **options: Any) -> None:
         fields=options.get("fields"),
         align=options.get("align", "word"),
         setting=options.get("setting"),
+        fields_header=options.get("fields_header", True),
     )
 
 
@@ -86,6 +93,7 @@ READERS: dict[str, Reader] = {
     "emeld": _read_emeld,
     "elan": _read_elan,
     "json": _read_json,
+    "igtmarkdown": _read_igtmarkdown,
 }
 
 WRITERS: dict[str, Writer] = {
@@ -100,10 +108,26 @@ WRITERS: dict[str, Writer] = {
 DIRECTORY_OUTPUT = {"conll", "plain", "igtmarkdown"}
 """Formats writing one file per text into an output directory."""
 
+DIRECTORY_INPUT = {"igtmarkdown"}
+"""Formats that can also read every file of a directory."""
+
+ALIASES = {"igtmd": "igtmarkdown"}
+"""Other names accepted for a format."""
+
+
+def canonical(fmt: str) -> str:
+    """The registered name of a format, resolving :data:`ALIASES`."""
+    return ALIASES.get(fmt, fmt)
+
+
+def names(registry: dict[str, Reader] | dict[str, Writer]) -> list[str]:
+    """Format names of a registry, with their aliases, sorted."""
+    return sorted([*registry, *(a for a, f in ALIASES.items() if f in registry)])
+
 
 def read(fmt: str, path: str) -> Corpus:
     try:
-        reader = READERS[fmt]
+        reader = READERS[canonical(fmt)]
     except KeyError:
         raise UnsupportedFormatError(f"Unsupported input format: {fmt}") from None
     return reader(path)
@@ -111,7 +135,7 @@ def read(fmt: str, path: str) -> Corpus:
 
 def write(fmt: str, corpus: Corpus, path: str, **options: Any) -> None:
     try:
-        writer = WRITERS[fmt]
+        writer = WRITERS[canonical(fmt)]
     except KeyError:
         raise UnsupportedFormatError(f"Unsupported output format: {fmt}") from None
     writer(corpus, path, **options)
