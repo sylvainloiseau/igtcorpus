@@ -27,23 +27,30 @@ from __future__ import annotations
 import os
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Literal, TextIO
+from typing import TextIO
 
-from igtcorpus.corpusobj import Corpus, Morph, Word
+from igtcorpus.corpusobj import Corpus
 from igtcorpus.fields import (
     EMPTY_FIELD,
     FieldMapping,
     SentenceView,
-    get_prop,
     iter_sentences,
     iter_texts,
-    morph_form,
-    morph_lemma,
     one_line,
-    word_form,
 )
+from igtcorpus.interlinear import Align, build_block
 
 PathLike = str | os.PathLike[str]
+
+PLAIN_LAYOUT: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("-W", ("o", "a:w")),  # the unsegmented sentence if there is one, else the word forms
+    ("-M", ("a:m",)),
+    ("-L", ("c:m",)),
+    ("P", ("s:m",)),
+    ("G", ("g:m",)),
+    ("-T", ("t",)),  # "_" when the sentence has no translation
+)
+"""Plain-text label of each line, with the :mod:`~igtcorpus.interlinear` lines it can hold."""
 
 
 class PlainText:
@@ -68,7 +75,7 @@ class PlainText:
         morph_extra_field: Sequence[tuple[str, str]] = (),
         *,
         fields: FieldMapping | None = None,
-        align: Literal["word", "morph"] = "word",
+        align: Align = "word",
     ) -> list[Path]:
         """Write a corpus as plain-text interlinear files, one per text, in ``outdir``.
 
@@ -109,43 +116,15 @@ class PlainText:
 
     @classmethod
     def _write_sentence(
-        cls, f: TextIO, s: SentenceView, title: str, fields: FieldMapping, align: str
+        cls, f: TextIO, s: SentenceView, title: str, fields: FieldMapping, align: Align
     ) -> None:
-        props = s.sentence.properties
-        words: Sequence[Word] = s.sentence.get(Word)
-        header = [
-            ("sent_id", s.id),
-            ("doc_id", s.text_id),
-            ("doc_title", title),
-            ("origin_s_id", s.origin_id),
-        ]
-        header += [(k, get_prop(props, k, EMPTY_FIELD)) for k in fields.sentence_extra_fields]
+        block = build_block(s, fields, align)
+        sent_id, origin = block.metadata[:2]
+        header = [sent_id, ("doc_id", s.text_id), ("doc_title", title), origin, *block.metadata[2:]]
         for key, value in header:
             f.write(f"# {key} = {one_line(value)}\n")
-
-        w_line = get_prop(props, fields.sentence_text_field)
-        cls._write_line(f, "-W", [w_line] if w_line else [word_form(w, fields) for w in words])
-
-        def lemma(m: Morph) -> str:
-            value = morph_lemma(m, fields)
-            return "" if value == EMPTY_FIELD else value
-
-        per_morph = {
-            "-M": (lambda m: morph_form(m, fields.morph_txt_field), ""),
-            "-L": (lemma, ""),
-            "P": (lambda m: get_prop(m.properties, fields.morph_pos_field), "-"),
-            "G": (lambda m: get_prop(m.properties, fields.morph_gloss_field), "-"),
-        }
-        for label, (getter, joiner) in per_morph.items():
-            if align == "morph":
-                cells = [getter(m) for w in words for m in w.get(Morph)]
-            else:
-                cells = [joiner.join(getter(m) for m in w.get(Morph)) for w in words]
-            cls._write_line(f, label, cells)
-
-        cls._write_line(f, "-T", [get_prop(props, fields.sentence_ft_field, EMPTY_FIELD)])
+        for label, items in PLAIN_LAYOUT:
+            line = next((li for item in items if (li := block.line(item)) is not None), None)
+            cells = line.cells if line is not None else [EMPTY_FIELD]
+            f.write(f"{label}: " + " ".join(cells) + "\n")
         f.write("\n")
-
-    @staticmethod
-    def _write_line(f: TextIO, label: str, cells: list[str]) -> None:
-        f.write(f"{label}: " + " ".join(one_line(c) or EMPTY_FIELD for c in cells) + "\n")
