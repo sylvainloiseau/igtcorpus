@@ -8,3 +8,10 @@ dist/
 igttools.egg-info/
 tests/data/BEJ_MV_CONV_01_RICH.EAF.out
 tests/data/tiny.emeld.xml.out
+.DS_Store
+*.md~
+*.py~
+*.dtd~
+*.rng~
+*.xsd~
+*.xml~
