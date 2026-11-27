@@ -36,7 +36,6 @@ from igtcorpus.fields import (
     SentenceView,
     get_prop,
     morph_form,
-    one_line,
     word_form,
 )
 from igtcorpus.keys import is_lang_code, make_key, split_key
@@ -181,9 +180,18 @@ def cell(value: str) -> str:
     return "_".join(value.split()) or EMPTY_FIELD
 
 
+def sentence_text(value: str) -> str:
+    """The text of a sentence-level line (``o``, ``t``): words separated by single
+    spaces; ``""`` when there is none. Such a line is not aligned with the words, so
+    an empty one is never padded with one ``_`` per word: a value made only of
+    whitespace and ``_`` counts as empty."""
+    words = value.split()
+    return "" if all(w == EMPTY_FIELD for w in words) else " ".join(words)
+
+
 def sentence_cell(value: str) -> str:
-    """The single cell of a sentence-level line (``o``, ``t``): spaces are kept."""
-    return one_line(value) or EMPTY_FIELD
+    """The single cell of a sentence-level line: :func:`sentence_text`, or one ``_``."""
+    return sentence_text(value) or EMPTY_FIELD
 
 
 def lemma_with_homonym(props: Properties, lemma_field: str | None, hn_field: str | None) -> str:
@@ -237,9 +245,9 @@ def build_block(
     lines: list[IgtLine] = []
     for spec in LINE_SPECS.values() if specs is None else specs:
         if spec.sentence_level:
-            value = get_prop(props, field_for(spec, fields))
+            value = sentence_text(get_prop(props, field_for(spec, fields)))
             if value:
-                lines.append(IgtLine(spec, [sentence_cell(value)]))
+                lines.append(IgtLine(spec, [value]))
         elif spec.unit == "w":
             lines.append(IgtLine(spec, [cell(_word_cell(w, spec, fields)) for w in words]))
         else:

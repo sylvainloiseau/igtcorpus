@@ -1,5 +1,6 @@
 import pytest
 
+from igtcorpus.corpusobj import Sentence
 from igtcorpus.emeld import Emeld
 from igtcorpus.fields import FieldMapping
 from igtcorpus.plaintext import PlainText
@@ -55,3 +56,16 @@ def test_golden_flex_output(flex_file, data_dir, tmp_path, align):
     )
     expected = data_dir / "expected" / f"EmeldByFlex.{align}.txt"
     assert f.read_text(encoding="utf-8") == expected.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("value", [None, "", "   ", "\n", "_", "_ _ _"])
+def test_empty_translation_is_one_underscore(tmp_path, value):
+    """The translation is not aligned with the words: an empty one is a single "_"."""
+    c = corpus()
+    s = next(c.iter_units(Sentence))
+    if value is None:
+        del s.properties["gls_en"]
+    else:
+        s.properties["gls_en"] = value
+    [f] = PlainText.write(c, tmp_path, fields=FieldMapping.flex("tww", "en"))
+    assert "-T: _" in lines(f)

@@ -712,3 +712,57 @@ def test_pandoc_module_prints_filter_path():
     ).stdout
     assert out.strip() == str(FILTER)
     assert FILTER.is_file()
+
+
+@pytest.mark.parametrize("value", ["", "   ", "\n", "_", "_ _ _", " _  _ "])
+def test_empty_sentence_lines_are_omitted(tmp_path, value):
+    c = corpus()
+    s = next(c.iter_units(Sentence))
+    s.properties.update({"gls_en": value, "txt_tww": value})
+    fields = FieldMapping.flex("tww", "en")
+    fields.sentence_text_field = "txt_tww"
+    [f] = IgtMarkdown.write(c, tmp_path, fields=fields, align="morph")
+    _, [(meta, lines)] = parse(f)
+    assert meta["setting"] == "a:w,a:m,c:m,s:m,g:m"  # no o, no t line
+    assert len(lines) == 5
+
+
+@pytest.mark.parametrize("line", ["_", "\\_", "_ _ _", "  _  _  ", "\\_ _ \\_"])
+def test_read_empty_sentence_lines(tmp_path, line):
+    f = tmp_path / "x.igt.md"
+    f.write_text(
+        "---\nformat: igtmarkdown\nalign: morph\n---\n\n"
+        f'::: {{#s .igt setting="o,a:m,g:m,t"}}\n{line}\na b\nx y\n{line}\n:::\n',
+        encoding="utf-8",
+    )
+    [s] = IgtMarkdown.read(f).iter_units(Sentence)
+    assert s.properties == {}
+
+
+def test_read_sentence_line_whitespace(tmp_path):
+    f = tmp_path / "x.igt.md"
+    f.write_text(
+        "---\nformat: igtmarkdown\nalign: morph\n---\n\n"
+        '::: {#s .igt setting="a:m,t"}\na b\n   I  shot _ the pig.  \n:::\n',
+        encoding="utf-8",
+    )
+    [s] = IgtMarkdown.read(f).iter_units(Sentence)
+    assert s.properties == {"gls": "I shot _ the pig."}  # an inner "_" is text
+
+
+@needs_pandoc
+def test_pandoc_filter_empty_sentence_lines(tmp_path):
+    f = tmp_path / "x.igt.md"
+    f.write_text(
+        "---\nalign: morph\n---\n\n"
+        '::: {#s .igt setting="o,a:m,g:m,t,t@tpi"}\n_ _ _\nab cd\nx y\n\\_\nMi go.\n:::\n',
+        encoding="utf-8",
+    )
+    out = subprocess.run(
+        ["pandoc", str(f), "--lua-filter", str(FILTER), "-t", "plain"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    assert "_" not in out
+    assert out.count("‘") == 1 and "[tpi] ‘Mi go.’" in out

@@ -298,8 +298,9 @@ local function render_block(md, body, number, cfg)
     if spec and line then
       if spec.unit then
         token_lines[#token_lines + 1] = { spec = spec, cells = words(line), cfg = cfg }
-      elseif sentence_lines[spec.code] then
-        table.insert(sentence_lines[spec.code], { spec = spec, text = line })
+      elseif sentence_lines[spec.code] and not line:match("^[_%s]*$") then
+        -- a sentence-level line of only "_" (or blanks) is empty, whatever its length
+        table.insert(sentence_lines[spec.code], { spec = spec, text = trim(line) })
       end
     end
   end

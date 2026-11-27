@@ -174,7 +174,9 @@ exactly the lines present, so two blocks of a file may have different settings. 
 also be asked for a subset of the lines, in another order (`igtc --setting a:m,g:m,t`).
 
 The words of a sentence-level line (`o`, `t`) are separated by single spaces, without leading or
-trailing space.
+trailing space. Such a line is not aligned with the words, so it is never padded with one `_` per
+word. An empty translation is no line at all, not `_ _ _`. Readers treat a sentence-level line
+made only of `_` and whitespace (`_`, `_ _ _`) as empty, and the pandoc filter does not show it.
 
 ### Escapes
 

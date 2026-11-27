@@ -56,6 +56,7 @@ from igtcorpus.interlinear import (
     homonym_field_for,
     parse_item,
     parse_setting,
+    sentence_text,
 )
 
 LOGGER = logging.getLogger(__name__)
@@ -597,8 +598,9 @@ class _BlockReader:
                 LOGGER.debug("%s:%d: unknown line %r ignored", self.path, lineno, item)
             elif spec.sentence_level:
                 prop = self.prop(spec.setting, spec)
-                if prop and line != EMPTY_FIELD:
-                    props[prop] = line
+                text = sentence_text(line)  # "_", "_ _ _" or blank: no value
+                if prop and text:
+                    props[prop] = text
             else:
                 (word_lines if spec.unit == "w" else morph_lines).append((spec, line.split()))
 

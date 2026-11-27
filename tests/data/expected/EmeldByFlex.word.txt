@@ -117,7 +117,7 @@ G: motor canoe to_fetch _ canoe motor to_fetch to_go--FIN _
 -L: meinami toiso sinaetia nefe_1 anton-we_1 motor-mo_1 nua-ne_1 mio-_1ia_1-io _
 P: adv n cardnum n n_Npr-n:Any n-n:(Class) -v-v:(Chaining) v:(dir-)-v-v:(Chaining) _
 G: so_that morning five day Anton--M.SG motor--CL4 -to_carry--MED down--to_go--FIN _
--T:  Then saturday morning(?), Anton went down bringing the canoe.
+-T: Then saturday morning(?), Anton went down bringing the canoe.
 
 # sent_id = 2014T1__12
 # doc_id = 2014T1
@@ -150,7 +150,7 @@ G: Wewak--DIR _
 -L: m-a_1-mi_2-se_1 wiwa-ma_1 mio-_1fao _
 P: v:(Modality1)-v-v:(Aspect/Modality2)-v:(Aspect/Modality2) n_Npr_toponyme-n:Any v:(dir-)-v _
 G: ?--to_go--?--DUR? Wewak--DIR down--to_fall _
--T:  ‎‎The plane landed at Wewak.
+-T: ‎‎The plane landed at Wewak.
 
 # sent_id = 2014T1__15
 # doc_id = 2014T1
@@ -161,7 +161,7 @@ G: ?--to_go--?--DUR? Wewak--DIR down--to_fall _
 -L: kali_1-ne_3 mei-a_1 _ a_2 m-ne_1-ni_2-ne_1 haussik-ma_1 mio-_1ia_1-io _
 P: n-Noun v:Any-v _ pers v:(Modality1)-v-v:(Aspect/Modality2)-v:(Chaining) n-n:Any v:(dir-)-v-v:(Chaining) _
 G: car--? to_go_up(stream)--to_come _ 1SG ?--to_catch--?FUT.PROX--MED hospital--DIR down--to_go--FIN _
--T:  ‎‎A car kame, take me and go down to the hospital. kar i kam antap kisim i go
+-T: ‎‎A car kame, take me and go down to the hospital. kar i kam antap kisim i go
 
 # sent_id = 2014T1__16
 # doc_id = 2014T1
@@ -172,7 +172,7 @@ G: car--? to_go_up(stream)--to_come _ 1SG ?--to_catch--?FUT.PROX--MED hospital--
 -L: mio-_1t-uaflo-ne_1 kape-no_4 _ kape-no_4 maha_1nua-ne_1 _ m-ne_1nua-ne_1 homono-ma_1 m-u_2-se_1-ne_1 _ helene-fe_1 iaamela _ fo_4 minio haussik nu-io _ mutaano m-u_2-se_1 _ mutaano m-u_2-se_1-ne_1 no_3 touano iefelia _
 P: v:(dir-)-Verb-v-v:(Chaining) n-Noun _ n-Noun v-v-v:(Chaining) _ v:(Modality1)-v-v-v:(Chaining) <Not_Sure>-n:Any v:(Modality1)-v-v:(Aspect/Modality2)-v:(Chaining) _ n_(fe)-n:(Class) v _ adv adv n v-v:(Chaining) _ v v:(Modality1)-v-v:(Aspect/Modality2) _ v v:(Modality1)-v-v:(Aspect/Modality2)-v:(Chaining) dem n_(fo) cardnum _
 G: down--?--to_slip,_to_lay--MED sunday--? _ sunday--? to_take-to_carry--MED _ ?--to_catch-to_carry--MED inside--DIR ?--to_stay--DUR?--MED _ leg--CL6 to_correct _ TEM_LOC so_that hospital to_stay--FIN _ to_stay ?--to_stay--DUR? _ to_stay ?--to_stay--DUR?--MED here moon two _
--T: The sunday I go down to the hospital and stay there. They work on the leg.  I stay in the hospital for two month.
+-T: The sunday I go down to the hospital and stay there. They work on the leg. I stay in the hospital for two month.
 
 # sent_id = 2014T1__17
 # doc_id = 2014T1

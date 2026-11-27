@@ -20,6 +20,8 @@
   `timestamp` tuple; words have `txt` and `id` properties.
 - Plain text: punctuation words (FLEx `<item type="punct">`) are written in the `-W` line
   instead of `_` (`FieldMapping.word_punct_field`); the CoNLL-U `# text` comment includes them too.
+- Plain text: an empty or blank translation is written `-T: _`, and translations are written
+  with single spaces, without leading spaces.
 - Plain text: whitespace inside a cell (e.g. the FLEx part of speech `n  (o)`, a gloss
   `to slip, to lay`) is written `_` (`n_(o)`), so that cells stay aligned.
 - Errors raise `igtcorpus.errors.IgtError` subclasses instead of `Exception`.
