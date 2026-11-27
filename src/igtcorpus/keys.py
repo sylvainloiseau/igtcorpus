@@ -23,6 +23,11 @@ LEGACY_TYPE_LANG_SEPARATOR = "."
 _LANG_RE = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$")
 
 
+def is_lang_code(value: str) -> bool:
+    """Whether ``value`` looks like a language code (``en``, ``tww``, ``en-US``…)."""
+    return bool(_LANG_RE.match(value))
+
+
 def make_key(type_: str, lang: str | None = None) -> str:
     """Build the property key for an item ``type`` in language ``lang``."""
     if lang:

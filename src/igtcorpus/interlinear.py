@@ -6,7 +6,7 @@ lines, each tagged with a :class:`LineSpec`. Writers only decide how to print th
 Line codes (see :data:`LINE_SPECS`)::
 
     o     orthographic, unsegmented sentence (only when the sentence has one)
-    a:w   transcription, word forms
+    a:w   transcription, word forms (punctuation for punctuation words)
     a:m   transcription, morph forms
     c:m   canonical forms (lemma, with ``_homonym``)
     s:m   parts of speech
@@ -16,25 +16,30 @@ Line codes (see :data:`LINE_SPECS`)::
 The unit (``:w`` / ``:m``) tells what a line annotates. How a ``:m`` line is split into
 cells depends on ``align``: with ``"word"``, a cell per word, the morphs of the word
 joined inside it; with ``"morph"``, a cell per morph.
+
+A code may be followed by ``@lang`` (``g:m@tpi``, ``t@tpi``): the same line, taken
+from the property of the same type in language ``lang`` (``gls_tpi`` instead of
+``gls_en``). See :func:`field_for`.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
-from igtcorpus.corpusobj import Morph, Word
+from igtcorpus.corpusobj import Morph, Properties, Word
 from igtcorpus.fields import (
     EMPTY_FIELD,
     FieldMapping,
     SentenceView,
     get_prop,
     morph_form,
-    morph_lemma,
     one_line,
     word_form,
 )
+from igtcorpus.keys import is_lang_code, make_key, split_key
 
 Align = Literal["word", "morph"]
 LineUnit = Literal["w", "m"]
@@ -42,15 +47,26 @@ LineUnit = Literal["w", "m"]
 
 @dataclass(frozen=True)
 class LineSpec:
-    """Kind of an interlinear line: a code and the unit it annotates (``None``: the sentence)."""
+    """Kind of an interlinear line: a code, the unit it annotates (``None``: the
+    sentence), and optionally the language of its values."""
 
     code: str
     unit: LineUnit | None = None
+    lang: str | None = None
+
+    @property
+    def base(self) -> str:
+        """The setting item without language, e.g. ``"g:m"``: a key of :data:`LINE_SPECS`."""
+        return f"{self.code}:{self.unit}" if self.unit else self.code
 
     @property
     def setting(self) -> str:
-        """The item of this line in a ``setting`` string, e.g. ``"a:m"`` or ``"t"``."""
-        return f"{self.code}:{self.unit}" if self.unit else self.code
+        """The item of this line in a ``setting`` string, e.g. ``"a:m"``, ``"t@tpi"``."""
+        return f"{self.base}@{self.lang}" if self.lang else self.base
+
+    @property
+    def sentence_level(self) -> bool:
+        return self.unit is None
 
 
 LINE_SPECS: dict[str, LineSpec] = {
@@ -65,24 +81,68 @@ LINE_SPECS: dict[str, LineSpec] = {
         LineSpec("t"),
     )
 }
-"""All the line kinds, keyed by setting item, in canonical order."""
+"""All the line kinds (without language), keyed by setting item, in canonical order."""
+
+_ITEM = re.compile(r"^(?P<base>[a-z](?::[wm])?)(?:@(?P<lang>[^,@\s]+))?$")
+
+
+def parse_item(item: str) -> LineSpec | None:
+    """Parse one setting item (``"g:m"``, ``"g:m@tpi"``); ``None`` if it is unknown."""
+    m = _ITEM.match(item.strip())
+    if not m or m["base"] not in LINE_SPECS:
+        return None
+    lang = m["lang"]
+    if lang is not None and not is_lang_code(lang):
+        return None
+    base = LINE_SPECS[m["base"]]
+    return LineSpec(base.code, base.unit, lang)
 
 
 def parse_setting(setting: str) -> tuple[LineSpec, ...]:
-    """Parse a setting such as ``"a:m,g:m,t"``.
+    """Parse a setting such as ``"a:m,g:m,g:m@tpi,t"``.
 
     :raises ValueError: on an unknown or repeated item.
     """
     items = [item.strip() for item in setting.split(",") if item.strip()]
-    unknown = [item for item in items if item not in LINE_SPECS]
+    specs = [parse_item(item) for item in items]
+    unknown = [item for item, spec in zip(items, specs, strict=True) if spec is None]
     if unknown or not items:
         raise ValueError(
             f"Invalid setting {setting!r}: unknown item(s) {', '.join(unknown) or '(none given)'}; "
-            f"valid items are {', '.join(LINE_SPECS)}"
+            f"valid items are {', '.join(LINE_SPECS)}, optionally followed by @lang (g:m@tpi)"
         )
     if len(set(items)) != len(items):
         raise ValueError(f"Invalid setting {setting!r}: repeated item")
-    return tuple(LINE_SPECS[item] for item in items)
+    return tuple(s for s in specs if s is not None)
+
+
+def _with_lang(key: str | None, lang: str | None) -> str | None:
+    if key is None or not lang:
+        return key
+    return make_key(split_key(key)[0], lang)
+
+
+def field_for(spec: LineSpec, fields: FieldMapping) -> str | None:
+    """The property holding the values of a line, or ``None`` if the mapping has none.
+
+    With a language (``g:m@tpi``), the type of the mapped property is kept and the
+    language replaced: ``gls_en`` → ``gls_tpi``.
+    """
+    base: dict[str, str | None] = {
+        "o": fields.sentence_text_field,
+        "a:w": fields.word_txt_field or fields.morph_txt_field,
+        "a:m": fields.morph_txt_field,
+        "c:m": fields.morph_lemma_field,
+        "s:m": fields.morph_pos_field,
+        "g:m": fields.morph_gloss_field,
+        "t": fields.sentence_ft_field,
+    }
+    return _with_lang(base[spec.base], spec.lang)
+
+
+def homonym_field_for(spec: LineSpec, fields: FieldMapping) -> str | None:
+    """The homonym-number property of a ``c:m`` line."""
+    return _with_lang(fields.homonym_field, spec.lang)
 
 
 @dataclass(frozen=True)
@@ -100,7 +160,7 @@ class IgtBlock:
     metadata: list[tuple[str, str]]
     """``sent_id``, ``origin_s_id`` and the extra sentence fields (no ``doc_*`` keys)."""
     lines: list[IgtLine] = field(default_factory=list)
-    """Lines present, in the canonical order of :data:`LINE_SPECS`."""
+    """Lines present, in the order requested from :func:`build_block`."""
 
     def line(self, item: str) -> IgtLine | None:
         """The line for a setting item (``"a:m"``), or ``None`` if the block has none."""
@@ -126,8 +186,46 @@ def sentence_cell(value: str) -> str:
     return one_line(value) or EMPTY_FIELD
 
 
-def build_block(view: SentenceView, fields: FieldMapping, align: Align = "word") -> IgtBlock:
-    """The metadata and lines of a sentence."""
+def lemma_with_homonym(props: Properties, lemma_field: str | None, hn_field: str | None) -> str:
+    """``lemma`` or ``lemma_N`` (homonym number N); ``""`` without lemma."""
+    lemma = get_prop(props, lemma_field)
+    homonym = get_prop(props, hn_field)
+    return f"{lemma}_{homonym}" if lemma and homonym else lemma
+
+
+_MORPH_JOINER = {"a:m": "", "c:m": "", "s:m": "-", "g:m": "-"}
+"""How the morph values of a word are joined in a word-aligned cell."""
+
+
+def _morph_getter(spec: LineSpec, fields: FieldMapping) -> Callable[[Morph], str]:
+    key = field_for(spec, fields)
+    if spec.base == "a:m" and not spec.lang:
+        return lambda m: morph_form(m, fields.morph_txt_field)
+    if spec.base == "c:m":
+        hn = homonym_field_for(spec, fields)
+        return lambda m: lemma_with_homonym(m.properties, key, hn)
+    return lambda m: get_prop(m.properties, key)
+
+
+def _word_cell(word: Word, spec: LineSpec, fields: FieldMapping) -> str:
+    if not spec.lang:
+        return word_form(word, fields)
+    key = field_for(spec, fields)
+    own = get_prop(word.properties, key)
+    return own or "".join(get_prop(m.properties, key) for m in word.get(Morph))
+
+
+def build_block(
+    view: SentenceView,
+    fields: FieldMapping,
+    align: Align = "word",
+    specs: Sequence[LineSpec] | None = None,
+) -> IgtBlock:
+    """The metadata and lines of a sentence.
+
+    :param specs: the lines to build, in order (default: all of :data:`LINE_SPECS`).
+        Sentence-level lines (``o``, ``t``) are left out when the sentence has no value.
+    """
     if align not in ("word", "morph"):
         raise ValueError(f"align must be 'word' or 'morph', not {align!r}")
     props = view.sentence.properties
@@ -137,29 +235,19 @@ def build_block(view: SentenceView, fields: FieldMapping, align: Align = "word")
     metadata += [(k, get_prop(props, k, EMPTY_FIELD)) for k in fields.sentence_extra_fields]
 
     lines: list[IgtLine] = []
-    unsegmented = get_prop(props, fields.sentence_text_field)
-    if unsegmented:
-        lines.append(IgtLine(LINE_SPECS["o"], [sentence_cell(unsegmented)]))
-    lines.append(IgtLine(LINE_SPECS["a:w"], [cell(word_form(w, fields)) for w in words]))
-
-    def lemma(m: Morph) -> str:
-        value = morph_lemma(m, fields)
-        return "" if value == EMPTY_FIELD else value
-
-    per_morph: dict[str, tuple[Callable[[Morph], str], str]] = {
-        "a:m": (lambda m: morph_form(m, fields.morph_txt_field), ""),
-        "c:m": (lemma, ""),
-        "s:m": (lambda m: get_prop(m.properties, fields.morph_pos_field), "-"),
-        "g:m": (lambda m: get_prop(m.properties, fields.morph_gloss_field), "-"),
-    }
-    for item, (getter, joiner) in per_morph.items():
-        if align == "morph":
-            cells = [getter(m) for w in words for m in w.get(Morph)]
+    for spec in LINE_SPECS.values() if specs is None else specs:
+        if spec.sentence_level:
+            value = get_prop(props, field_for(spec, fields))
+            if value:
+                lines.append(IgtLine(spec, [sentence_cell(value)]))
+        elif spec.unit == "w":
+            lines.append(IgtLine(spec, [cell(_word_cell(w, spec, fields)) for w in words]))
         else:
-            cells = [joiner.join(getter(m) for m in w.get(Morph)) for w in words]
-        lines.append(IgtLine(LINE_SPECS[item], [cell(c) for c in cells]))
-
-    translation = get_prop(props, fields.sentence_ft_field)
-    if translation:
-        lines.append(IgtLine(LINE_SPECS["t"], [sentence_cell(translation)]))
+            getter = _morph_getter(spec, fields)
+            if align == "morph":
+                cells = [getter(m) for w in words for m in w.get(Morph)]
+            else:
+                joiner = _MORPH_JOINER[spec.base]
+                cells = [joiner.join(getter(m) for m in w.get(Morph)) for w in words]
+            lines.append(IgtLine(spec, [cell(c) for c in cells]))
     return IgtBlock(view, metadata, lines)

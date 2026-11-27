@@ -1,6 +1,6 @@
 import pytest
 
-from igtcorpus.corpusobj import Text
+from igtcorpus.corpusobj import Morph, Text, Word
 from igtcorpus.fields import FieldMapping, iter_sentences
 from igtcorpus.interlinear import LINE_SPECS, build_block, parse_setting
 
@@ -83,3 +83,36 @@ def test_cell_whitespace(value, expected):
 def test_sentence_lines_keep_spaces():
     block = build_block(view(gls_en="I  shot\nthe pig."), FieldMapping.flex("tww", "en"))
     assert cells(block, "t") == ["I shot the pig."]
+
+
+def test_language_items():
+    from igtcorpus.interlinear import field_for, homonym_field_for, parse_item
+
+    fields = FieldMapping.flex("tww", "en")
+    g = parse_item("g:m@tpi")
+    assert (g.code, g.unit, g.lang, g.base, g.setting) == ("g", "m", "tpi", "g:m", "g:m@tpi")
+    assert field_for(g, fields) == "gls_tpi"
+    assert field_for(parse_item("t@fr"), fields) == "gls_fr"
+    assert field_for(parse_item("c:m@tww-x-ipa"), fields) == "cf_tww-x-ipa"
+    assert homonym_field_for(parse_item("c:m@tpi"), fields) == "hn_tpi"
+    assert field_for(parse_item("o@tww"), FieldMapping()) is None  # no sentence text field
+    for bad in ["g:m@", "g:m@EN", "q", "g:x", "t@tpi@en"]:
+        assert parse_item(bad) is None
+
+
+def test_language_line_values():
+    v = view(gls_tpi="Mi sutim pik.")
+    for m, g in zip(v.sentence.iter_units(Morph), ["mi", "pik", "ia"], strict=True):
+        m.properties["gls_tpi"] = g
+    block = build_block(v, FieldMapping.flex("tww", "en"), specs=parse_setting("g:m@tpi,t@tpi"))
+    assert block.setting == "g:m@tpi,t@tpi"
+    assert cells(block, "g:m@tpi") == ["mi", "pik-ia"]
+
+
+def test_punctuation_word_form():
+    from igtcorpus.fields import word_form
+
+    fields = FieldMapping.flex("tww", "en")
+    assert word_form(Word({"punct_tww": ","}, []), fields) == ","
+    assert word_form(Word({"punct": "."}, []), FieldMapping()) == "."
+    assert word_form(Word({}, []), fields) == ""
