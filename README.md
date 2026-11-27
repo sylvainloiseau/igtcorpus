@@ -1,117 +1,155 @@
 Utilities for converting interlinear glossed texts (IGT) corpora between the following formats:
 
-- EMELD (Cathy Bow, Baden Hughes, Steven Bird, (2003) "Towards a general model of interlinear text", *Proceedings of Emeld workshop 2003*) [Online](https://www.researchgate.net/publication/244446092_Towards_a_general_model_of_interlinear_text). Used in particular by [SIL FLEX](https://software.sil.org/fieldworks/)
-- CONLL
-- ELAN [Elan website](https://archive.mpi.nl/tla/elan) [in a specific configuration -- can be adapted to others]
-- JSON representation of Emeld
-
+| Format | Read | Write |
+|---|---|---|
+| EMELD XML (Cathy Bow, Baden Hughes, Steven Bird (2003), "Towards a general model of interlinear text", *Proceedings of the EMELD workshop 2003*, [online](https://www.researchgate.net/publication/244446092_Towards_a_general_model_of_interlinear_text)), as exported by [SIL FLEx](https://software.sil.org/fieldworks/) | ✓ | ✓ |
+| [ELAN](https://archive.mpi.nl/tla/elan) `.eaf`, ElanCorpoAfr / CorpAfroAs tier template (tier names configurable) | ✓ | |
+| JSON representation of EMELD | ✓ | ✓ |
+| CoNLL-U (one file per text) | | ✓ |
+| Interlinear plain text (one file per text) | | ✓ |
+| [Grew JSON](https://grew.fr/doc/json/) graph | | ✓ |
 
 # Installation
 
+Python 3.10 or later.
+
+```console
+pip install git+https://github.com/sylvainloiseau/igt-tools.git
 ```
-pip install git+https://github.com/sylvainloiseau/igtcorpus.git#egg=igtcorpus
+
+For development:
+
+```console
+pip install -e '.[dev]'
+pytest
+mypy
+ruff check src tests
 ```
 
-# Usage
+# Command line
 
-Two commnand line utilities are installed.
+Two command line utilities are installed. Both exit with a non-zero status on error.
 
-## emeld: info about an Emeld document
+## `emeld`: information about an EMELD document
 
-Print a summary of the fields used in the document and their number of occurrences.
+`emeld summary FILE` prints the number of units of each level and the fields
+(`type`, `lang`) used on each level, with their number of occurrences:
 
 ```console
 $ emeld summary tests/data/EmeldByFlex.xml
-Unit 'EmeldUnit.morph':
-        503 occurrences
-        fields:
-                cf, tww (502 occurrences)
-                gls, en (502 occurrences)
-                glsAppend, en (4 occurrences)
-                glsPrepend, en (4 occurrences)
-                hn, tww (231 occurrences)
-                msa, en (502 occurrences)
-                txt, tww (503 occurrences)
-                variantTypes, en (4 occurrences)
-Unit 'EmeldUnit.word':
-        366 occurrences
-        fields:
-                gls, en (220 occurrences)
-                pos, en (262 occurrences)
-                punct, tww (61 occurrences)
-                txt, tww (273 occurrences)
-Unit 'EmeldUnit.phrase':
-        0 occurrences
-        fields:
-                gls, en (31 occurrences)
-                gls, tpi (32 occurrences)
-                gls, tww (1 occurrences)
-                lit, en (32 occurrences)
-                note, tww (10 occurrences)
-                note, en (12 occurrences)
-                segnum, en (32 occurrences)
-Unit 'EmeldUnit.paragraph':
-        6 occurrences
-        fields:
-Unit 'EmeldUnit.text':
-        1 occurrences
-        fields:
-                title, en (1 occurrences)
-                title-abbreviation, en (1 occurrences)
+Unit 'morph':
+	503 occurrences
+	fields:
+		cf, tww (502 occurrences)
+		gls, en (502 occurrences)
+		…
+Unit 'word':
+	334 occurrences
+	fields:
+		gls, en (220 occurrences)
+		…
+Unit 'phrase':
+	32 occurrences
+	fields:
+		gls, en (31 occurrences)
+		gls, tpi (32 occurrences)
+		segnum, en (32 occurrences)
+		…
+Unit 'paragraph':
+	6 occurrences
+	fields:
+Unit 'text':
+	1 occurrences
+	fields:
+		title, en (1 occurrences)
+		title-abbreviation, en (1 occurrences)
 ```
 
-## igtc: conversion between format
-
-Command line interface:
+## `igtc`: conversion between formats
 
 ```console
-$ igtc -i input.xml -o output.json -f emeld -t json -l tww -m en
+$ igtc -i input.xml -o output.json -f emeld -t json
+$ igtc -i input.xml -o outdir/ -f emeld -t conll -l tww -m en
+$ igtc -i input.xml -o outdir/ -f emeld -t plain -l tww -m en --align morph
+$ igtc -i recording.eaf -o output.xml -f elan -t emeld
 ```
 
-See the doc:
+* `-f/--fromformat`: `emeld`, `elan`, `json`
+* `-t/--toformat`: `emeld`, `json`, `grewjson`, `conll`, `plain`
+* `-o/--output`: output file; for `conll` and `plain`, an output directory
+  (created if needed) receiving one file per text.
+* `-v` prints progress information; `--log-file FILE` also writes the log to a file.
 
-```
-$ igtc -h
-usage: igtc [-h] [--verbose] --output OUTPUT --input INPUT --fromformat {json,emeld,elan} --toformat {json,emeld,conll} [--olanguage OLANGUAGE] [--mlanguage MLANGUAGE]
+For `conll` and `plain`, the properties used for each column follow the FLEx
+conventions, built from the object language (`-l`, e.g. `tww`) and the
+meta-language (`-m`, e.g. `en`):
 
-Utilities for converting between interlinear glossed texts formats.
+| Column | Property |
+|---|---|
+| text id (file name) | `title-abbreviation_<m>` |
+| text title | `title_<m>` |
+| original sentence id | `segnum_<m>` |
+| sentence translation | `gls_<m>` |
+| word / morph form | `txt_<l>` |
+| lemma (+ homonym number `hn_<l>`) | `cf_<l>` |
+| part of speech | `msa_<m>` |
+| gloss (MISC `Gloss=` in CoNLL-U) | `gls_<m>` |
 
-options:
-  -h, --help            show this help message and exit
-  --verbose, -v         output detailled information
-  --output OUTPUT, -o OUTPUT
-                        output file
-  --input INPUT, -i INPUT
-                        input file
-  --fromformat {json,emeld,elan}, -f {json,emeld,elan}
-                        input file format
-  --toformat {json,emeld,conll}, -t {json,emeld,conll}
-                        output file format
-  --olanguage OLANGUAGE, -l OLANGUAGE
-                        Object language
-  --mlanguage MLANGUAGE, -m MLANGUAGE
-                        Meta language
-```
+Each one can be overridden: `--text-id-field`, `--text-name-field`,
+`--sentence-id-field`, `--sentence-ft-field`, `--word-txt-field`,
+`--morph-txt-field`, `--morph-lemma-field`, `--homonym-field`,
+`--morph-pos-field`, `--morph-gloss-field`; `--sentence-extra-field` (repeatable)
+copies more sentence properties to the sentence headers. Use `emeld summary` to
+see which fields a document contains.
+
+CoNLL-U options: `--pos-column {xpos,upos}` (default `xpos`, since FLEx parts
+of speech are not UD tags), `--word-ranges` (add multiword-token lines so that
+word boundaries are kept). Plain-text option: `--align {word,morph}`.
+
+See `igtc -h` for the full list.
 
 # API
 
-```
-from igtcorpus.elan import ElanCorpoAfr
-from igtcorpus.igt import Corpus
-from igtcorpus.emeld import Emeld
-from igtcorpus.emeld_json import EmeldJson
+```python
+from igtcorpus import Corpus, Emeld, EmeldJson, ElanCorpoAfr, Conll, PlainText, FieldMapping
+from igtcorpus import Morph, Sentence
 
 # Read...
-# - EAF (elan) file
-corpus = ElanCorpoAfr.read("tests/data/BEJ_MV_CONV_01_RICH.EAF")
-# - Emeld document
-corpus = Emeld.read("tests/data/test.emeld.xml")
-# - json
-corpus = EmeldJson.read("tests/data/tiny.json")
+corpus = ElanCorpoAfr.read("tests/data/BEJ_MV_CONV_01_RICH.EAF")  # ELAN
+corpus = Emeld.read("tests/data/test.emeld.xml", validate=False)  # EMELD / FLEx
+corpus = EmeldJson.read("tests/data/tiny.json")                   # JSON
 
-# ...Write...
-# - as emeld
-Emeld.write(corpus, "corpus.emeld")
-# - as JSON
+# ...explore...
+for sentence in corpus.iter_units(Sentence):
+    print(sentence.properties)
+n_morphs = sum(1 for _ in corpus.iter_units(Morph))
+
+# ...write
+Emeld.write(corpus, "corpus.xml")
 EmeldJson.write(corpus, "corpus.json")
+Conll.write(corpus, "outdir/", fields=FieldMapping.flex(olang="tww", mlang="en"))
+PlainText.write(corpus, "outdir/", fields=FieldMapping.flex("tww", "en"), align="morph")
 ```
+
+## Data model
+
+A corpus is a tree of `Corpus → Text → Paragraph → Sentence → Word → Morph`.
+Each unit has a `properties` dictionary built from the EMELD
+`<item type="…" lang="…">` elements: the key is `type`, or `type_lang` when
+the item has a language (e.g. `txt_tww`, `gls_en`; see `igtcorpus.keys`).
+Repeated items with the same type and language are joined with `/`.
+
+## Tables
+
+For large files or for quantitative work, an EMELD document can be read as
+one pandas DataFrame per level, without loading the XML tree in memory:
+
+```python
+from igtcorpus import CorpusTable, EmeldUnit
+
+tables = CorpusTable.from_emeld("tests/data/EmeldByFlex.xml")
+morphs = tables[EmeldUnit.morph]          # columns: (type, lang) + (".parent", "")
+morphs[("gls", "en")].value_counts()
+```
+
+`CorpusTable.from_corpus(corpus)` builds the same tables from any corpus.

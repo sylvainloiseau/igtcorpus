@@ -1,0 +1,50 @@
+# Changelog
+
+## 0.1.0 (unreleased)
+
+### Breaking changes
+
+- Python ≥ 3.10 is required; pandas ≥ 2 (pandas 3 supported).
+- Package sources moved to `src/igtcorpus/`; `setup.py`, `mypy.ini`, `pytest.ini`
+  replaced by `pyproject.toml`. Console scripts are `igtcorpus.cli:main_igtc` and
+  `igtcorpus.cli:main_emeld`.
+- `igtcorpus.json` renamed `igtcorpus.emeld_json` (the old name still works, with a
+  `DeprecationWarning`).
+- `rdflib` is an optional extra (`pip install igtcorpus[rdf]`).
+- EMELD-JSON: sentences are stored under `"phrase"` instead of `"word"`. Older files
+  are still read.
+- CoNLL-U: the part of speech goes to XPOS (`pos_column="upos"` / `--pos-column upos`
+  restores the former behaviour); sentence `text` is built from word forms; empty MISC
+  values are omitted and `|` in MISC values is written `%7C`.
+- ELAN: sentences have `start`/`end` properties (milliseconds) instead of a
+  `timestamp` tuple; words have `txt` and `id` properties.
+- Errors raise `igtcorpus.errors.IgtError` subclasses instead of `Exception`.
+- `Emeld`: the instance API (`Emeld(filename)`, `create_corpus_obj`) and
+  `EmeldToTableCorpusDom` were removed; use `Emeld.read` and `CorpusTable`.
+
+### Fixes
+
+- `emeld summary` and `EmeldReader` recognised no phrase in FLEx exports
+  (`<phrases><word>`), and counted them as words.
+- SAX reader: text with XML entities was truncated; empty items took the next
+  whitespace; tables stayed empty or raised under pandas 3.
+- EMELD writer lost the `lang` attribute since the property separator became `_`.
+- `igtc -t conll/plain -l … -m …` built field names with `.` and fell back to `_`.
+- `igtc -t plain` always crashed (undefined variable).
+- CLI errors exited with status 0; importing the CLI truncated `~/.igtc.log`.
+- Grew JSON: node ids collided between siblings; the corpus was modified when written.
+- `CorpusFactory` did not record the properties of non-terminal units and its
+  counts were off by one.
+- ELAN reader crashed on missing tiers, sentences without words, empty files and
+  unaligned time slots; morph order now follows the ELAN annotation chain.
+- CoNLL-U / plain text: files written as UTF-8, file names sanitised and made unique,
+  tabs and newlines in values no longer break lines.
+
+### New
+
+- `Corpus.iter_units(level)`, `FieldMapping` (with `FieldMapping.flex`), `CorpusTable.from_corpus`,
+  `formats.READERS` / `WRITERS`.
+- Plain-text writer: `align="morph"`, configurable gloss field and sentence fields
+  (merges the former `src/igt.py` draft).
+- CoNLL-U: optional multiword-token lines (`word_ranges`).
+- CLI: per-column field options, `--log-file`, `--word-ranges`, `--pos-column`, `--align`.

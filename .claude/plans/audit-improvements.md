@@ -1,5 +1,26 @@
 # igtcorpus — audit & improvement plan
 
+## Status (2026-11-27, branch `audit-fixes`)
+
+Implemented: P0-1 (merged `origin/main`), P0-2, P1-1 to P1-9, P1-11, P2-1 to P2-3, P2-5, P3,
+P4-2 to P4-5. Most of P1-10, P2-4, P2-6 and P4-1 is also done. Results: 91 tests pass on
+Python 3.10 with pandas 2.3 and on 3.13 with pandas 3.1; `mypy` and `ruff` are clean.
+Also fixed: bugs found in the code added upstream after the audit (`plaintext.py` always crashed;
+`grewjson.py` reused node ids and mutated the corpus; the `_` key separator was not used by the
+writer or the CLI). The `src/igt.py` draft was merged into `plaintext.py` (`align="morph"`).
+
+Not done or partial:
+- P1-10: EMELD element attributes (`guid`, morph `type`) are still not kept.
+- P1-7: `-o -` (write to stdout) is not supported.
+- P2-4: the object tree and the SAX tables still use two level types. `EmeldUnit.unit_class` and
+  `CorpusTable.from_corpus` bridge them; a single `Level` enum is still to do.
+- P2-6: `UnitFactory` is kept for backward compatibility.
+- P4-1: `disallow_untyped_defs` is not enabled yet. `rdf.py` (unfinished) is excluded from mypy/ruff.
+- The experiments committed at the repo root (`igtng.py`, `test_graphannis.py`, `data/tutorial/`, …)
+  were left untouched.
+
+---
+
 Audit date: 2026-11-27. Audited revision: `origin/main` @ `7dec8ea` (local `main` is at
 `bf3aba2`, **2 commits behind**, see P0-1). Line numbers below refer to `origin/main`.
 
