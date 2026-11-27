@@ -18,6 +18,8 @@
   values are omitted and `|` in MISC values is written `%7C`.
 - ELAN: sentences have `start`/`end` properties (milliseconds) instead of a
   `timestamp` tuple; words have `txt` and `id` properties.
+- Plain text: punctuation words (FLEx `<item type="punct">`) are written in the `-W` line
+  instead of `_` (`FieldMapping.word_punct_field`); the CoNLL-U `# text` comment includes them too.
 - Plain text: whitespace inside a cell (e.g. the FLEx part of speech `n  (o)`, a gloss
   `to slip, to lay`) is written `_` (`n_(o)`), so that cells stay aligned.
 - Errors raise `igtcorpus.errors.IgtError` subclasses instead of `Exception`.
@@ -49,7 +51,13 @@
 - Plain-text writer: `align="morph"`, configurable gloss field and sentence fields
   (merges the former `src/igt.py` draft).
 - CoNLL-U: optional multiword-token lines (`word_ranges`).
-- igtmarkdown writer (`IgtMarkdown`, `igtc -t igtmarkdown`, options `--setting`),
-  sharing its lines with the plain-text writer (`igtcorpus.interlinear`).
+- igtmarkdown format (`IgtMarkdown`, `igtc -t igtmarkdown` / `-t igtmd`, spec in
+  `docs/igtmarkdown.md`):
+  - a writer, sharing its lines with the plain-text writer (`igtcorpus.interlinear`), with
+    `--setting` (lines, their order, and `@lang` variants such as `g:m@tpi`) and
+    `--[no-]fields-header`;
+  - a reader (`IgtMarkdown.read`, `igtc -f igtmarkdown`), taking a file or a directory;
+  - a pandoc custom reader (`python -m igtcorpus.pandoc` prints its path) that renders the
+    files as aligned interlinear examples.
 - CLI: `--sentence-text-field`.
 - CLI: per-column field options, `--log-file`, `--word-ranges`, `--pos-column`, `--align`.

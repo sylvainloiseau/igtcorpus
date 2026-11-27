@@ -12,7 +12,7 @@ with SIL FLEx or ELAN, between formats:
 | JSON (EMELD-shaped) | yes | yes | `emeld_json.py` (`EmeldJson`) |
 | CoNLL-U (one file per text) | – | yes | `conll.py` |
 | Interlinear plain text (one file per text) | – | yes | `plaintext.py` (`PlainText`) |
-| igtmarkdown (one `.md` file per text; spec in `docs/igtmarkdown.md`) | – | yes | `igtmarkdown.py` (`IgtMarkdown`) |
+| igtmarkdown (one `.igt.md` file per text; spec in `docs/igtmarkdown.md`) | yes | yes | `igtmarkdown.py` (`IgtMarkdown`); pandoc renderer in `pandoc/igtmarkdown.lua` |
 | Grew JSON graph (https://grew.fr/doc/json/) | – | yes | `grewjson.py` (`GrewJson`) |
 | RDF / Ligt | – | – | `rdf.py`: unfinished experiment, excluded from mypy/ruff |
 
@@ -37,8 +37,11 @@ src/igtcorpus/
   emeld_json.py        EmeldJson (json.py is a deprecated alias)
   grewjson.py          GrewJson writer
   fields.py            FieldMapping (+ FieldMapping.flex(olang, mlang)) and helpers shared by text writers
-  interlinear.py       build_block(): metadata + coded lines (o, a:w, a:m, c:m, s:m, g:m, t) of a sentence,
-                       shared by plaintext.py and igtmarkdown.py; cell() writes whitespace as "_"
+  interlinear.py       build_block(): metadata + coded lines (o, a:w, a:m, c:m, s:m, g:m, t, each with an
+                       optional @lang) of a sentence, shared by plaintext.py and igtmarkdown.py;
+                       field_for(spec, fields) gives the property of a line; cell() writes whitespace as "_"
+  igtmarkdown.py       IgtMarkdown.write/read; small parsers for the front matter and block metadata (no PyYAML)
+  pandoc/              igtmarkdown.lua: pandoc custom reader (rendering); `python -m igtcorpus.pandoc` prints its path
   conll.py, plaintext.py, igtmarkdown.py  text writers, one file per text
   elan.py              ElanCorpoAfr.read(file, tiers=TierNames())
   formats.py           READERS / WRITERS registry used by the CLI
@@ -98,6 +101,9 @@ can be overridden with `--*-field` (see `igtc -h`). CoNLL-U puts the POS in XPOS
 - Raise `igtcorpus.errors` exceptions, not bare `Exception`. Open files with `encoding="utf-8"`.
 - Mutable default arguments are not allowed. Use tuples or `None`.
 - New formats: add a reader/writer module, then register it in `formats.py`. The CLI picks it up.
+- igtmarkdown has no runtime YAML dependency: the writer quotes every value with `json.dumps`, and the
+  reader parses that subset itself. PyYAML is a dev dependency, used by the tests to check that the
+  output is real YAML. The pandoc tests are skipped when pandoc is not installed.
 - Plain-text output is checked byte for byte against `tests/data/expected/`. After an intended
   change, regenerate those files and review the diff.
 - Interlinear writers get their lines from `interlinear.build_block`. A new line kind is added to

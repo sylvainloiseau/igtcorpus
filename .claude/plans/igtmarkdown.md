@@ -1,6 +1,22 @@
 # Plan: `igtmarkdown` output format
 
-Status: **implemented** on branch `igtmarkdown` (2026-11-27), steps 1–6 of §5. The defaults
+Status: **implemented** on branch `igtmarkdown` (2026-11-27), steps 1–6 of §5.
+
+Second round (2026-11-27), all done:
+- §6 open questions, as decided:
+  1. extension `.igt.md`;
+  2. omit the `t` line;
+  3. `--setting`;
+  4. `fields` in the front matter, with `--[no-]fields-header`;
+  5. `-t igtmd`;
+  6. punctuation written in both writers.
+- §7: reader (`IgtMarkdown.read`, `-f igtmarkdown`, file or directory); `@lang` items; pandoc
+  renderer (`src/igtcorpus/pandoc/igtmarkdown.lua`, a custom *reader*, because the block
+  metadata is not Pandoc attribute syntax).
+- The format gained `paragraph` and (with `align: morph`) `morphs` block keys, so that a file can
+  be read back with its paragraphs and words.
+
+First round notes: The defaults
 marked 🔸 were kept, except the `fields` mapping in the front matter (§3.2) and the `igtmd`
 alias, which were not done. The punctuation side issue (§6.6) and §7 remain open. The
 specification is in `docs/igtmarkdown.md`.

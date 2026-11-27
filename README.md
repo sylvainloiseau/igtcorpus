@@ -7,7 +7,7 @@ Utilities for converting interlinear glossed texts (IGT) corpora between the fol
 | JSON representation of EMELD | ✓ | ✓ |
 | CoNLL-U (one file per text) | | ✓ |
 | Interlinear plain text (one file per text) | | ✓ |
-| [igtmarkdown](docs/igtmarkdown.md): Markdown with fenced IGT blocks (one file per text) | | ✓ |
+| [igtmarkdown](docs/igtmarkdown.md): Markdown with fenced IGT blocks (one `.igt.md` file per text; renders with pandoc) | ✓ | ✓ |
 | [Grew JSON](https://grew.fr/doc/json/) graph | | ✓ |
 
 # Installation
@@ -72,12 +72,13 @@ Unit 'text':
 $ igtc -i input.xml -o output.json -f emeld -t json
 $ igtc -i input.xml -o outdir/ -f emeld -t conll -l tww -m en
 $ igtc -i input.xml -o outdir/ -f emeld -t plain -l tww -m en --align morph
-$ igtc -i input.xml -o outdir/ -f emeld -t igtmarkdown -l tww -m en --setting a:m,g:m,t
+$ igtc -i input.xml -o outdir/ -f emeld -t igtmarkdown -l tww -m en --align morph --setting a:m,g:m,g:m@tpi,t
+$ igtc -i outdir/ -o corrected.xml -f igtmd -t emeld
 $ igtc -i recording.eaf -o output.xml -f elan -t emeld
 ```
 
-* `-f/--fromformat`: `emeld`, `elan`, `json`
-* `-t/--toformat`: `emeld`, `json`, `grewjson`, `conll`, `plain`, `igtmarkdown`
+* `-f/--fromformat`: `emeld`, `elan`, `json`, `igtmarkdown` (alias `igtmd`; `-i` may be a directory)
+* `-t/--toformat`: `emeld`, `json`, `grewjson`, `conll`, `plain`, `igtmarkdown` (alias `igtmd`)
 * `-o/--output`: output file; for `conll`, `plain` and `igtmarkdown`, an output directory
   (created if needed) receiving one file per text.
 * `-v` prints progress information; `--log-file FILE` also writes the log to a file.
@@ -113,11 +114,33 @@ inside a cell is written `_` so that the cells stay aligned.
 
 ## igtmarkdown
 
-Each text becomes a Markdown file with a YAML front matter and one fenced
-block per sentence. The `setting` of a block lists its lines: `o` unsegmented
-sentence, `a:w` word forms, `a:m` morph forms, `c:m` lemmas, `s:m` parts of
-speech, `g:m` glosses, `t` translation. `--setting` chooses the lines and their
-order. See [docs/igtmarkdown.md](docs/igtmarkdown.md) for the full specification.
+Each text becomes a `.igt.md` Markdown file with a YAML front matter and one
+fenced block per sentence. The `setting` of a block lists its lines:
+
+| Item | Line |
+|---|---|
+| `o` | unsegmented sentence |
+| `a:w` | word forms |
+| `a:m` | morph forms |
+| `c:m` | lemmas |
+| `s:m` | parts of speech |
+| `g:m` | glosses |
+| `t` | translation |
+
+Any item can be followed by `@lang`, for example `g:m@tpi`, to give the same line in another
+language.
+
+* `--setting` chooses the lines and their order.
+* `--no-fields-header` leaves out the record of the property each line comes from.
+
+The files can be corrected by hand and read back with `-f igtmarkdown`. Use `--align morph` for
+that: with word alignment, the morphs of a word cannot be split again.
+
+They render as aligned interlinear examples with pandoc (HTML, docx, PDF…):
+
+```console
+$ pandoc -f "$(python -m igtcorpus.pandoc)" outdir/2014T1.igt.md -s -o 2014T1.html
+```
 
 ```markdown
 ---
@@ -125,20 +148,23 @@ format: igtmarkdown
 version: "0.1"
 doc_id: "T1"
 doc_title: "The pig"
-align: word
+align: morph
+fields:
+  "a:m": "txt_tww"
+  …
 ---
 
-::: {sent_id: "T1__1", origin_s_id: "1.1", setting: "a:w,a:m,c:m,s:m,g:m,t"}
+::: {sent_id: "T1__1", origin_s_id: "1.1", paragraph: "1", morphs: "1 2", setting: "a:w,a:m,c:m,s:m,g:m,t"}
 a mami-mo
-a mami-mo
-a_2 mami-mo
-pers n-n:cl
-1SG pig-a|b
+a mami -mo
+a_2 mami -mo
+pers n n:cl
+1SG pig a|b
 I shot the pig.
 :::
 ```
 
-See `igtc -h` for the full list.
+See [docs/igtmarkdown.md](docs/igtmarkdown.md) for the full specification.
 
 # API
 
@@ -150,6 +176,7 @@ from igtcorpus import Morph, Sentence
 corpus = ElanCorpoAfr.read("tests/data/BEJ_MV_CONV_01_RICH.EAF")  # ELAN
 corpus = Emeld.read("tests/data/test.emeld.xml", validate=False)  # EMELD / FLEx
 corpus = EmeldJson.read("tests/data/tiny.json")                   # JSON
+corpus = IgtMarkdown.read("outdir/")                              # igtmarkdown (file or directory)
 
 # ...explore...
 for sentence in corpus.iter_units(Sentence):
@@ -161,7 +188,7 @@ Emeld.write(corpus, "corpus.xml")
 EmeldJson.write(corpus, "corpus.json")
 Conll.write(corpus, "outdir/", fields=FieldMapping.flex(olang="tww", mlang="en"))
 PlainText.write(corpus, "outdir/", fields=FieldMapping.flex("tww", "en"), align="morph")
-IgtMarkdown.write(corpus, "outdir/", fields=FieldMapping.flex("tww", "en"), setting="a:m,g:m,t")
+IgtMarkdown.write(corpus, "outdir/", fields=FieldMapping.flex("tww", "en"), align="morph", setting="a:m,g:m,t")
 ```
 
 ## Data model
