@@ -35,8 +35,8 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/sylvainloiseau/igt-tools"
-"Bug Tracker" = "https://github.com/sylvainloiseau/igt-tools/issues"
+Homepage = "https://github.com/sylvainloiseau/igtcorpus"
+"Bug Tracker" = "https://github.com/sylvainloiseau/igtcorpus/issues"
 
 [project.scripts]
 igtc = "igtcorpus.cli:main_igtc"

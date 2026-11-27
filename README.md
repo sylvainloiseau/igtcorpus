@@ -15,7 +15,7 @@ Utilities for converting interlinear glossed texts (IGT) corpora between the fol
 Python 3.10 or later.
 
 ```console
-pip install git+https://github.com/sylvainloiseau/igt-tools.git
+pip install git+https://github.com/sylvainloiseau/igtcorpus.git
 ```
 
 For development:
