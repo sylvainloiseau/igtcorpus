@@ -105,10 +105,26 @@ def morph_form(morph: Morph, morph_txt_field: str) -> str:
         return str(p[morph_txt_field])
     for candidate in ["txt", *sorted(k for k in p if k.startswith("txt"))]:
         if candidate in p:
-            LOGGER.warning("No property %r on morph %s; using %r", morph_txt_field, p, candidate)
+            _warn_once(
+                (morph_txt_field, candidate),
+                "Morphs without property %r: using %r instead (first: %s)",
+                morph_txt_field,
+                candidate,
+                p,
+            )
             return str(p[candidate])
-    LOGGER.warning("No form found for morph %s", p)
+    _warn_once((morph_txt_field, None), "Morphs without any form, e.g. %s", p)
     return EMPTY_FIELD
+
+
+_warned: set[tuple[str, str | None]] = set()
+
+
+def _warn_once(key: tuple[str, str | None], msg: str, *args: object) -> None:
+    """Log a fallback once per (requested field, fallback) instead of once per morph."""
+    if key not in _warned:
+        _warned.add(key)
+        LOGGER.warning(msg, *args)
 
 
 def word_form(word: Word, fields: FieldMapping) -> str:
