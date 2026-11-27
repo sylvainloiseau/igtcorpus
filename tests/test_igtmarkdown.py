@@ -10,14 +10,13 @@ from igtcorpus.emeld import Emeld
 from igtcorpus.errors import InvalidDocumentError
 from igtcorpus.fields import FieldMapping
 from igtcorpus.igtmarkdown import (
+    PLACEHOLDER,
     IgtMarkdown,
-    escape_markdown,
     format_attributes,
     key,
     parse_attributes,
     parse_fence,
     parse_front_matter,
-    unescape_markdown,
 )
 from igtcorpus.pandoc import FILTER
 
@@ -28,7 +27,7 @@ ALL_LINES = "o,a:w,a:m,c:m,s:m,g:m,t"
 
 
 def parse(path):
-    """(front matter read by PyYAML, [(attributes, lines)]), lines unescaped."""
+    """(front matter read by PyYAML, [(attributes, lines)])."""
     text = path.read_text(encoding="utf-8")
     assert text.startswith("---\n")
     head, body = text[4:].split("\n---\n", 1)
@@ -43,7 +42,7 @@ def parse(path):
             blocks.append(current)
             current = None
         elif current is not None:
-            current[1].append(unescape_markdown(line))
+            current[1].append(line)
         else:
             assert line == "", line
     assert current is None
@@ -74,7 +73,7 @@ def test_write_tiny(tmp_path):
     front, [(meta, lines)] = parse(f)
     assert {k: front[k] for k in ("format", "version", "doc_id", "doc_title", "align")} == {
         "format": "igtmarkdown",
-        "version": "0.2",
+        "version": "0.4",
         "doc_id": "T1",
         "doc_title": "",
         "align": "word",
@@ -90,7 +89,7 @@ def test_write_tiny(tmp_path):
         "a mami-mo",
         "a mami-mo",  # l:m: lemmas without homonym number
         "1SG pig-a|b",
-        "I shot the pig.",
+        "'I shot the pig.'",
     ]
 
 
@@ -147,7 +146,7 @@ def test_setting_selects_and_orders(tmp_path):
     [f] = IgtMarkdown.write(corpus(), tmp_path, fields=FLEX, setting="t,a:m,g:m,o")
     _, [(meta, lines)] = parse(f)
     assert meta["setting"] == "t,a:m,g:m"  # no o line: the sentence has no unsegmented text
-    assert lines == ["I shot the pig.", "a mami-mo", "1SG pig-a|b"]
+    assert lines == ["'I shot the pig.'", "a mami-mo", "1SG pig-a|b"]
 
 
 def test_language_items(tmp_path):
@@ -158,8 +157,8 @@ def test_language_items(tmp_path):
         m.properties["gls_tpi"] = g
     [f] = IgtMarkdown.write(c, tmp_path, fields=FLEX, setting="a:m,g:m,g:m@tpi,t,t@tpi,t@fr")
     _, [(meta, lines)] = parse(f)
-    assert meta["setting"] == "a:m,g:m,g:m@tpi,t,t@tpi"  # no French translation
-    assert lines[2:] == ["mi pik-ia", "I shot the pig.", "Mi sutim pik."]
+    assert meta["setting"] == "a:m,g:m,g:m@tpi,t,t@tpi,t@fr"
+    assert lines[2:] == ["mi pik-ia", "'I shot the pig.'", "'Mi sutim pik.'", "'•'"]  # no French
 
 
 @pytest.mark.parametrize("setting", ["x", "a", "a:m,a:m", "g:m@", "g:m@EN", "t@tpi@en"])
@@ -178,8 +177,8 @@ def test_metadata_quoting(tmp_path):
     front, [(meta, _)] = parse(f)
     assert front["doc_title"] == 'A "pig", at: night\nend'
     assert meta["note_en"] == "commas, colons: and {braces}"
-    assert meta["missing"] == "_"
-    assert meta["null"] == "_"
+    assert meta["missing"] == "•"
+    assert meta["null"] == "•"
     assert list(meta)[-1] == "setting"
     assert meta["setting"].startswith("a:w")  # the reserved extra field was skipped
 
@@ -202,34 +201,50 @@ def test_key():
     assert key("a:m") == '"a:m"'
 
 
-@pytest.mark.parametrize(
-    "line, escaped",
-    [
-        ("a_2 mami -mo n_(o)", "a_2 mami -mo n_(o)"),
-        ("_ _ x", "_ _ x"),
-        ("x _", "x \\_"),
-        ("_", "\\_"),
-        ("_foo bar_ (_x", "\\_foo bar_ (\\_x"),
-        ("*rec <um> a~b~ x^2^ @tpi $x$ [a] `c` &amp; a\\b", None),
-        (":::", "\\:::"),
-        ("---", "\\---"),
-        ("_ _ _", "_ _ \\_"),
-        ("# x", "\\# x"),
-        ("> x", "\\> x"),
-        ("- x", "\\- x"),
-        ("+ x", "\\+ x"),
-        ("1. x", "1\\. x"),
-        ("a) x", "a\\) x"),
-        ("(i) x", "\\(i) x"),
-        ("1SG pig", "1SG pig"),
-        ("|a", "\\|a"),
-        ("", ""),
-    ],
-)
-def test_escape_markdown(line, escaped):
-    if escaped is not None:
-        assert escape_markdown(line) == escaped
-    assert unescape_markdown(escape_markdown(line)) == line
+VERBATIM = [
+    "*rec", "<um>", "a~b~", "x^2^", "@tpi", "$x$", "[a](b)", "`c`", "&amp;", "a\\b", "_foo",
+    "bar_", "(_x)", "n_(o)", "?--x--DUR?", "it's", "'uma", '"q"', "...", "|", "#", ">", "-",
+    "+", "1.", "a)", "---", "=", "%", "__a__", "___", "_x_", "x_y_", "_a_b_", "\\_",
+]  # fmt: skip
+"""Values that pandoc Markdown would read as markup: written as they are."""
+
+
+def test_lines_written_verbatim(tmp_path):
+    c = corpus()
+    s = next(c.iter_units(Sentence))
+    s.sub_units = [Word({}, [Morph({"txt": v, "gls": v})]) for v in VERBATIM]
+    s.properties["gls_en"] = "- *a* _b_ \\c"
+    fields = FieldMapping(morph_gloss_field="gls", sentence_ft_field="gls_en")
+    [f] = IgtMarkdown.write(c, tmp_path, fields=fields, align="morph", setting="a:m,g:m,t")
+    _, [(_, lines)] = parse(f)
+    assert lines == [" ".join(VERBATIM)] * 2 + ["'- *a* _b_ \\c'"]
+    [back] = IgtMarkdown.read(f, fields).iter_units(Sentence)
+    assert [m.properties["gls"] for m in back.iter_units(Morph)] == VERBATIM
+    assert back.properties["gls_en"] == "- *a* _b_ \\c"
+
+
+def test_placeholder(tmp_path):
+    assert PLACEHOLDER == "\u2022"
+    c = corpus()
+    morphs = list(c.iter_units(Morph))
+    del morphs[0].properties["gls_en"], morphs[2].properties["gls_en"]
+    [f] = IgtMarkdown.write(c, tmp_path, fields=FLEX, setting="a:w,g:m")
+    _, [(_, lines)] = parse(f)
+    assert lines[1] == "• pig-•"  # an empty cell, a missing morph value of a word
+    assert "\\" not in f.read_text(encoding="utf-8")
+
+
+def test_read_older_files_with_escapes(tmp_path):
+    """Before version 0.4, the placeholder was _ and Markdown characters were escaped."""
+    f = tmp_path / "x.igt.md"
+    f.write_text(
+        '---\nformat: igtmarkdown\nversion: "0.3"\nalign: morph\n---\n\n'
+        "::: {#s .igt setting=\"a:m,g:m,t\"}\n\\*a b\\_ _\n_ x _\n'_'\n:::\n",
+        encoding="utf-8",
+    )
+    [s] = IgtMarkdown.read(f).iter_units(Sentence)
+    assert s.properties == {}
+    assert props_of(IgtMarkdown.read(f), Morph) == [{"txt": "*a"}, {"txt": "b_", "gls": "x"}, {}]
 
 
 def test_no_translation(tmp_path):
@@ -237,8 +252,8 @@ def test_no_translation(tmp_path):
     del next(c.iter_units(Sentence)).properties["gls_en"]
     [f] = IgtMarkdown.write(c, tmp_path, fields=FLEX)
     _, [(meta, lines)] = parse(f)
-    assert meta["setting"] == "a:w,a:m,l:m,g:m"
-    assert len(lines) == 4
+    assert meta["setting"] == "a:w,a:m,l:m,g:m,t"  # t requested: always written
+    assert lines[-1] == "'•'"
 
 
 def test_flex_file(flex_file, tmp_path):
@@ -251,8 +266,10 @@ def test_flex_file(flex_file, tmp_path):
         assert len(meta["setting"].split(",")) == len(lines)
         n_words = len(lines[0].split(" "))
         assert all(len(line.split(" ")) == n_words for line in lines[1:4])  # aligned cells
-    # 31 of the 32 phrases have an English translation
-    assert sum(meta["setting"].endswith(",t") for meta, _ in blocks) == 31
+    # every block ends with t; 31 of the 32 phrases have an English translation
+    assert all(meta["setting"].endswith(",t") for meta, _ in blocks)
+    assert sum(lines[-1] != "'•'" for _, lines in blocks) == 31
+    assert all(lines[-1][0] == lines[-1][-1] == "'" for _, lines in blocks)
     assert "," in blocks[0][1][0].split(" ")  # punctuation
 
 
@@ -387,15 +404,15 @@ def test_read_hand_written(tmp_path):
         "1SG  -PST\n"
         "\n"
         "anything\n"
-        "\\:::literal \\*star\\*\n"
+        "\\:::literal *star* _x_\n"
         ":::\n"
         "::::\n",
         encoding="utf-8",
     )
     back = IgtMarkdown.read(f)
     assert props_of(back, Morph) == [{"txt": "ni", "gls": "1SG"}, {"txt": "-ka", "gls": "-PST"}]
-    # unknown x:y line skipped, escapes removed, blank line skipped
-    assert props_of(back, Sentence) == [{"gls": ":::literal *star*"}]
+    # unknown x:y line skipped, blank line skipped, lines taken as they are
+    assert props_of(back, Sentence) == [{"gls": "\\:::literal *star* _x_"}]
 
 
 @pytest.mark.parametrize(
@@ -462,7 +479,8 @@ def test_cli(flex_file, tmp_path):
     front, blocks = parse(out / "2014T1.igt.md")
     assert front["align"] == "morph"
     assert "fields" not in front
-    assert {m["setting"] for m, _ in blocks} == {"a:m,g:m", "a:m,g:m,t@tpi"}
+    assert {m["setting"] for m, _ in blocks} == {"a:m,g:m,t@tpi"}
+    assert sum(lines[-1] == "'•'" for _, lines in blocks) == 29  # most tpi glosses are blank
 
 
 def test_cli_read_igtmarkdown_directory(flex_file, tmp_path):
@@ -519,143 +537,79 @@ def test_cli_directory_input_only_for_igtmarkdown(tmp_path):
 
 needs_pandoc = pytest.mark.skipif(shutil.which("pandoc") is None, reason="pandoc not installed")
 
-UNSMART = {
-    "\u2019": "'",
-    "\u2018": "'",
-    "\u201c": '"',
-    "\u201d": '"',
-    "\u2014": "---",
-    "\u2013": "--",
-    "\u2026": "...",
-}
+
+def _text(node):
+    """The text of pandoc JSON inlines (or of anything containing them)."""
+    if isinstance(node, list):
+        return "".join(_text(n) for n in node)
+    if isinstance(node, dict):
+        if node.get("t") == "Str":
+            return node["c"]
+        if node.get("t") in ("Space", "SoftBreak"):
+            return " "
+        return _text(node.get("c", []))
+    return ""
 
 
-def _flatten(inlines):
-    """Quotations (smart extension) back to quote characters; they may span lines."""
-    out = []
-    for el in inlines:
-        if el["t"] == "Quoted":
-            q = "'" if el["c"][0]["t"] == "SingleQuote" else '"'
-            out += [{"t": "Str", "c": q}, *_flatten(el["c"][1]), {"t": "Str", "c": q}]
-        else:
-            out.append(el)
-    return out
+def render(path, *args, stdin=None):
+    cmd = ["pandoc", "--lua-filter", str(FILTER), *args]
+    if stdin is None:
+        cmd.append(str(path))
+    return subprocess.run(
+        cmd, check=True, capture_output=True, text=True, input=stdin, encoding="utf-8"
+    )
 
 
-def _inline_text(inlines):
-    out = []
-    for el in inlines:
-        t, c = el["t"], el.get("c")
-        if t == "Str":
-            out.append(c)
-        elif t == "Space":
-            out.append(" ")
-        else:
-            raise AssertionError(f"pandoc read markup in an IGT line: {el}")
-    text = "".join(out)
-    for k, v in UNSMART.items():
-        text = text.replace(k, v)
-    return text
-
-
-def pandoc_lines(path):
-    """The lines of each igt div as pandoc parses them (what the Lua filter sees)."""
+def rendered_examples(path, *args, stdin=None):
+    """For each igt div rendered by the filter: (rows of cell texts, paragraph texts).
+    The rows of the tables a sentence is cut into are put back together."""
     import json
 
-    doc = json.loads(
-        subprocess.run(
-            ["pandoc", "-f", "markdown", "-t", "json", str(path)],
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout
-    )
-    result = []
-    for block in doc["blocks"]:
-        if block["t"] == "Div" and "igt" in block["c"][0][1]:
-            [para] = block["c"][1]
-            lines, current = [], []
-            for el in _flatten(para["c"]):
-                if el["t"] == "SoftBreak":
-                    lines.append(_inline_text(current))
-                    current = []
-                else:
-                    current.append(el)
-            lines.append(_inline_text(current))
-            result.append((block["c"][0], lines))
-    return result
-
-
-@needs_pandoc
-def test_pandoc_reads_lines_verbatim(tmp_path):
-    """Escaping makes pandoc read each line as plain text, exactly as our reader does."""
-    tricky = [
-        "*rec",
-        "<um>",
-        "a~b~",
-        "x^2^",
-        "@tpi",
-        "$x$",
-        "[a](b)",
-        "`c`",
-        "&amp;",
-        "a\\b",
-        "_foo",
-        "bar_",
-        "(_x)",
-        "n_(o)",
-        "?--x--DUR?",
-        "it's",
-        '"q"',
-        "...",
-        "|",
-        "#",
-        ">",
-        "-",
-        "+",
-        "1.",
-        "a)",
-        ":::",
-        "---",
-        "=",
-        "%",
-    ]
-    c = corpus()
-    words = []
-    for value in tricky:
-        words.append(Word({}, [Morph({"txt": value, "gls": value})]))
-    s = next(c.iter_units(Sentence))
-    s.sub_units = words
-    s.properties["gls_en"] = "- " + " ".join(tricky)
-    fields = FieldMapping(morph_gloss_field="gls", sentence_ft_field="gls_en")
-    blocks = []
-    for value in [*tricky, "_ _ _", "1. x", "# h", "> q", "- l", "+ l", "(1) x"]:
-        # each value alone as the first line, where block syntax is recognised
-        c2 = corpus()
-        s2 = next(c2.iter_units(Sentence))
-        s2.sub_units = [Word({}, [Morph({"txt": v}) for v in value.split(" ")])]
-        blocks.append(c2.get(Text)[0].get(Paragraph)[0].get(Sentence)[0])
-    c.get(Text)[0].get(Paragraph)[0].sub_units.extend(blocks)
-    [f] = IgtMarkdown.write(c, tmp_path, fields=fields, align="morph", setting="a:m,g:m,t")
-    ours = parse(f)[1]
-    theirs = pandoc_lines(f)
-    assert len(theirs) == len(ours) == 1 + len(blocks)
-    for (meta, lines), (attr, plines) in zip(ours, theirs, strict=True):
-        assert plines == lines
-        assert attr[0] == meta["sent_id"]
-        assert dict(attr[2]) == {k: v for k, v in meta.items() if k != "sent_id"}
-
-
-@needs_pandoc
-def test_pandoc_reads_flex_lines_verbatim(flex_file, tmp_path):
-    [f] = IgtMarkdown.write(Emeld.read(flex_file), tmp_path, fields=FLEX, align="morph")
-    for (meta, ours), (_, theirs) in zip(parse(f)[1], pandoc_lines(f), strict=True):
-        for item, a, b in zip(meta["setting"].split(","), ours, theirs, strict=True):
-            if ":" in item:
-                assert a == b  # word and morph lines: identical
+    out = render(path, "-t", "json", *args, stdin=stdin).stdout
+    examples = []
+    for block in json.loads(out)["blocks"]:
+        if block["t"] != "Div" or "igt" not in block["c"][0][1]:
+            continue
+        rows, paras = [], []
+        for b in block["c"][1]:
+            if b["t"] == "Table":
+                body_rows = [r for body in b["c"][4] for r in body[3]]
+                for i, row in enumerate(body_rows):
+                    cells = [_text(cell[4]) for cell in row[1]]
+                    if i < len(rows):
+                        rows[i] += cells
+                    else:
+                        rows.append(cells)
             else:
-                # free text: pandoc's smart quotes may move a space ('boy: "I'm' -> 'boy:"I'm')
-                assert a.replace(" ", "") == b.replace(" ", "")
+                paras.append(_text(b["c"]))
+        examples.append((rows, paras))
+    return examples
+
+
+@needs_pandoc
+def test_pandoc_filter_reads_lines_verbatim(tmp_path):
+    """The filter takes the lines from the file: markup characters are not interpreted."""
+    c = corpus()
+    s = next(c.iter_units(Sentence))
+    s.sub_units = [Word({}, [Morph({"pos": v, "gls": v})]) for v in VERBATIM]
+    s.properties["gls_en"] = "- *a* _b_ \\c"
+    firsts = ["_ _ _", "---", "# h", "> q", "- l", "+ l", "1. x", "(1) x", "| a |", "*a* b"]
+    par = c.get(Text)[0].get(Paragraph)[0]
+    for value in firsts:  # each value as the first line, where block syntax is recognised
+        par.sub_units.append(
+            Sentence({}, [Word({}, [Morph({"pos": v, "gls": v})]) for v in value.split(" ")])
+        )
+    fields = FieldMapping(
+        morph_pos_field="pos", morph_gloss_field="gls", sentence_ft_field="gls_en"
+    )
+    [f] = IgtMarkdown.write(c, tmp_path, fields=fields, align="morph", setting="s:m,g:m,t")
+    examples = rendered_examples(f, "-M", "igt-smallcaps=false", "-M", "igt-columns=1000")
+    assert len(examples) == 1 + len(firsts)
+    expected = [VERBATIM] + [v.split(" ") for v in firsts]
+    for (rows, _), values in zip(examples, expected, strict=True):
+        cells = [v.replace("_", " ") for v in values]  # _ written for a space: a space
+        assert rows == [cells, cells]
+    assert examples[0][1][-1] == "\u2018- *a* _b_ \\c\u2019"
 
 
 @needs_pandoc
@@ -664,17 +618,13 @@ def test_pandoc_filter(flex_file, tmp_path, align):
     [f] = IgtMarkdown.write(
         Emeld.read(flex_file), tmp_path, fields=FLEX, align=align, setting="a:w,a:m,c:m,g:m,t,t@tpi"
     )
-    html = subprocess.run(
-        ["pandoc", str(f), "--lua-filter", str(FILTER), "-t", "html"],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout
+    html = render(f, "-t", "html").stdout
     assert html.count('class="igt"') == 32
     assert html.count('<table class="igt-lines"') == (58 if align == "word" else 88)
     assert '<span class="smallcaps">1sg</span>' in html
     assert "<sub>2</sub>" in html
     assert "[tpi]" in html
+    assert ">\u2022<" not in html  # a placeholder cell is empty (kept in "•-to_carry")
     assert "\u2013" not in html.split('<table class="igt-lines"', 1)[1]  # -- not made a dash
     if align == "morph":
         assert 'colspan="4"' in html  # "misene" spans its four morphs
@@ -686,22 +636,27 @@ def test_pandoc_filter_options_and_other_content(tmp_path):
     f.write_text(
         '---\ndoc_title: "T"\nalign: morph\nigt-smallcaps: false\n---\n\n'
         "Intro *text*.\n\n::: note\nA note.\n:::\n\n"
+        '```\n::: {.igt setting="a:m"}\nnot an example\n:::\n```\n\n'
         '::: {#s1 .igt morphs="2 1" setting="a:w,g:m"}\nab c\n1SG -PST DEM\n:::\n',
         encoding="utf-8",
     )
-
-    def render(*args):
-        return subprocess.run(
-            ["pandoc", str(f), "--lua-filter", str(FILTER), "-t", "html", *args],
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout
-
-    html = render()
+    html = render(f, "-t", "html").stdout
     assert "<em>text</em>" in html and '<div class="note">' in html
     assert 'id="s1"' in html and "smallcaps" not in html and 'colspan="2"' in html
-    assert render("-M", "igt-columns=1").count("<table") == 2
+    assert "not an example" in html  # in a code block: not an igt div
+    assert render(f, "-t", "html", "-M", "igt-columns=1").stdout.count("<table") == 2
+
+
+@needs_pandoc
+def test_pandoc_filter_standard_input(tmp_path):
+    """Without a file to read, the filter falls back on the lines as pandoc read them."""
+    content = (
+        "---\nalign: morph\n---\n\n"
+        "::: {#s .igt setting=\"a:m,g:m,t\"}\nni -ka\n1SG -PST\n'\u2022'\n:::\n"
+    )
+    [(rows, paras)] = rendered_examples(None, "-f", "markdown", stdin=content)
+    assert rows == [["ni", "-ka"], ["1sg", "-pst"]]
+    assert paras == ["(1)"]
 
 
 def test_pandoc_module_prints_filter_path():
@@ -714,8 +669,8 @@ def test_pandoc_module_prints_filter_path():
     assert FILTER.is_file()
 
 
-@pytest.mark.parametrize("value", ["", "   ", "\n", "_", "_ _ _", " _  _ "])
-def test_empty_sentence_lines_are_omitted(tmp_path, value):
+@pytest.mark.parametrize("value", ["", "   ", "\n", "\u2022", "\u2022 \u2022", " \u2022  \u2022 "])
+def test_empty_sentence_lines(tmp_path, value):
     c = corpus()
     s = next(c.iter_units(Sentence))
     s.properties.update({"gls_en": value, "txt_tww": value})
@@ -723,15 +678,41 @@ def test_empty_sentence_lines_are_omitted(tmp_path, value):
     fields.sentence_text_field = "txt_tww"
     [f] = IgtMarkdown.write(c, tmp_path, fields=fields, align="morph")
     _, [(meta, lines)] = parse(f)
-    assert meta["setting"] == "a:w,a:m,l:m,g:m"  # no o, no t line
-    assert len(lines) == 4
+    assert meta["setting"] == "a:w,a:m,l:m,g:m,t"  # no o line; t always, as '•'
+    assert lines[-1] == "'\u2022'"
 
 
-@pytest.mark.parametrize("line", ["_", "\\_", "_ _ _", "  _  _  ", "\\_ _ \\_"])
-def test_read_empty_sentence_lines(tmp_path, line):
+def test_underscore_is_text(tmp_path):
+    c = corpus()
+    next(c.iter_units(Sentence)).properties["gls_en"] = "_"
+    [f] = IgtMarkdown.write(c, tmp_path, fields=FLEX, align="morph")
+    assert parse(f)[1][0][1][-1] == "'_'"
+    [s] = IgtMarkdown.read(f).iter_units(Sentence)
+    assert s.properties["gls_en"] == "_"
+
+
+@pytest.mark.parametrize(
+    "version, line",
+    [
+        ("0.4", "\u2022"),
+        ("0.4", "\u2022 \u2022 \u2022"),
+        ("0.4", "  \u2022  \u2022  "),
+        ("0.4", "'\u2022'"),
+        ("0.4", "''"),
+        ("0.4", " '\u2022' "),
+        ("0.3", "_"),
+        ("0.3", "\\_"),
+        ("0.3", "_ _ _"),
+        ("0.3", "\\_ _ \\_"),
+        ("0.3", "'_'"),
+        ("0.3", "'\\_'"),
+        ("0.3", "\\'_'"),
+    ],
+)
+def test_read_empty_sentence_lines(tmp_path, version, line):
     f = tmp_path / "x.igt.md"
     f.write_text(
-        "---\nformat: igtmarkdown\nalign: morph\n---\n\n"
+        f'---\nformat: igtmarkdown\nversion: "{version}"\nalign: morph\n---\n\n'
         f'::: {{#s .igt setting="o,a:m,g:m,t"}}\n{line}\na b\nx y\n{line}\n:::\n',
         encoding="utf-8",
     )
@@ -743,11 +724,11 @@ def test_read_sentence_line_whitespace(tmp_path):
     f = tmp_path / "x.igt.md"
     f.write_text(
         "---\nformat: igtmarkdown\nalign: morph\n---\n\n"
-        '::: {#s .igt setting="a:m,t"}\na b\n   I  shot _ the pig.  \n:::\n',
+        '::: {#s .igt setting="a:m,t"}\na b\n   I  shot \u2022 the pig.  \n:::\n',
         encoding="utf-8",
     )
     [s] = IgtMarkdown.read(f).iter_units(Sentence)
-    assert s.properties == {"gls": "I shot _ the pig."}  # an inner "_" is text
+    assert s.properties == {"gls": "I shot \u2022 the pig."}  # an inner placeholder is text
 
 
 @needs_pandoc
@@ -755,17 +736,80 @@ def test_pandoc_filter_empty_sentence_lines(tmp_path):
     f = tmp_path / "x.igt.md"
     f.write_text(
         "---\nalign: morph\n---\n\n"
-        '::: {#s .igt setting="o,a:m,g:m,t,t@tpi"}\n_ _ _\nab cd\nx y\n\\_\nMi go.\n:::\n',
+        '::: {#s .igt setting="o,a:m,g:m,t,t@tpi"}\n\u2022 \u2022\nab cd\nx \u2022\n'
+        "'\u2022'\n'Mi go.'\n:::\n",
         encoding="utf-8",
     )
-    out = subprocess.run(
-        ["pandoc", str(f), "--lua-filter", str(FILTER), "-t", "plain"],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout
-    assert "_" not in out
+    out = render(f, "-t", "plain").stdout
+    assert "\u2022" not in out
     assert out.count("‘") == 1 and "[tpi] ‘Mi go.’" in out
+
+
+@needs_pandoc
+def test_pandoc_filter_older_files(tmp_path):
+    """Version 0.3: _ placeholders and backslash escapes."""
+    f = tmp_path / "x.igt.md"
+    f.write_text(
+        '---\nformat: igtmarkdown\nversion: "0.3"\nalign: morph\n---\n\n'
+        "::: {#s .igt setting=\"a:m,g:m,t\"}\n\\*a b\\_ _\n_ x _\n'_'\n:::\n",
+        encoding="utf-8",
+    )
+    [(rows, paras)] = rendered_examples(f)
+    assert rows == [["*a", "b ", ""], ["", "x", ""]]
+    assert paras == ["(1)"]
+
+
+@needs_pandoc
+def test_pandoc_filter_quoted_translations(tmp_path):
+    c = corpus()
+    s = next(c.iter_units(Sentence))
+    s.properties["gls_en"] = "'Go,' he said, \"it's late.\""
+    [f] = IgtMarkdown.write(c, tmp_path, fields=FLEX, setting="a:m,t,t@tpi")
+    assert "\n'\u2022'\n" in f.read_text(encoding="utf-8")  # no tpi translation: '•'
+    out = render(f, "-t", "plain").stdout
+    assert "‘'Go,' he said, \"it's late.\"’" in out  # the enclosing quotes are not shown twice
+    assert "[tpi]" not in out and "\u2022" not in out
+
+
+@needs_pandoc
+@pytest.mark.parametrize("gloss", ["'pig", "pig"])
+@pytest.mark.parametrize("translation", ["", "(laughs)", "I go."])
+def test_pandoc_keeps_translation_line_after_quote(tmp_path, gloss, translation):
+    """A cell opening a quote ('uma, a glottal stop) and a translation starting with
+    punctuation ('•'): the lines are kept apart, with no escape."""
+    c = corpus()
+    s = next(c.iter_units(Sentence))
+    s.properties["gls_en"] = translation
+    for m in s.iter_units(Morph):
+        m.properties["gls_en"] = gloss
+    [f] = IgtMarkdown.write(c, tmp_path, fields=FLEX, align="morph", setting="g:m,t")
+    assert "\\" not in f.read_text(encoding="utf-8")
+    [(rows, paras)] = rendered_examples(f, "-M", "igt-smallcaps=false")
+    assert rows == [[gloss] * 3]
+    assert paras == ["(1)"] + ([f"\u2018{translation}\u2019"] if translation else [])
+    [back] = IgtMarkdown.read(f).iter_units(Sentence)
+    assert back.properties.get("gls_en", "") == translation
+
+
+def test_translation_quotes_round_trip(tmp_path):
+    c = corpus()
+    s = next(c.iter_units(Sentence))
+    s.properties["gls_en"] = "'quoted'"
+    [f] = IgtMarkdown.write(c, tmp_path, fields=FLEX)
+    assert parse(f)[1][0][1][-1] == "''quoted''"
+    [back] = IgtMarkdown.read(f).iter_units(Sentence)
+    assert back.properties["gls_en"] == "'quoted'"
+
+
+def test_read_unquoted_translation_of_older_files(tmp_path):
+    f = tmp_path / "x.igt.md"
+    f.write_text(
+        '---\nformat: igtmarkdown\nversion: "0.2"\nalign: morph\n---\n\n'
+        '::: {#s .igt setting="a:m,t"}\na\nI shot the pig.\n:::\n',
+        encoding="utf-8",
+    )
+    [s] = IgtMarkdown.read(f).iter_units(Sentence)
+    assert s.properties == {"gls": "I shot the pig."}
 
 
 WORD_LINES = "a:w,a:m,l:m,n:m,s:w,s:m,g:w,g:m,t"
@@ -784,7 +828,7 @@ def test_word_lines_round_trip(tmp_path):
     [f] = IgtMarkdown.write(original, tmp_path, fields=FLEX, align="morph", setting=WORD_LINES)
     front, [(meta, lines), _] = parse(f)
     assert meta["setting"] == WORD_LINES
-    assert lines[2:7] == ["a mami -mo", "2 _ _", "pro n", "pers n n:cl", "I the_pig"]
+    assert lines[2:7] == ["a mami -mo", "2 • •", "pro n", "pers n n:cl", "I the_pig"]
     assert {k: front["fields"][k] for k in ("l:m", "n:m", "s:w", "g:w")} == {
         "l:m": "cf_tww",
         "n:m": "hn_tww",
@@ -827,5 +871,3 @@ def test_pandoc_filter_word_lines(tmp_path):
     assert "<em>mami</em>" in html  # l:m in italics
     assert "the pig" in html  # g:w, the _ written for a space shown as a space
     assert 'colspan="2"' in html  # word lines span the morphs of the word
-    for (_, ours), (_, theirs) in zip(parse(f)[1], pandoc_lines(f), strict=True):
-        assert ours[:-1] == theirs[:-1]

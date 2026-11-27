@@ -6,8 +6,11 @@ igtmarkdown.lua: a pandoc Lua filter rendering igtmarkdown files (docs/igtmarkdo
 
 igtmarkdown files are pandoc Markdown: each sentence is a fenced div of class
 `igt`, whose attributes hold the sentence metadata and whose lines are listed by
-the `setting` attribute. Pandoc parses the document; this filter replaces each
-`igt` div by a numbered example:
+the `setting` attribute. The lines are written without escapes, so pandoc may read
+markup in them (`*`, `_x_`, quotes...): the filter takes them from the input files
+themselves, as igtcorpus reads them, and only falls back on pandoc's reading when
+it cannot (standard input, or divs it cannot match). Each `igt` div becomes a
+numbered example:
   - the unsegmented sentence (`o`) in italics;
   - the word and morph lines as a table, cells aligned, words of a morph-aligned
     file spanning their morphs; long sentences are cut into several tables;
@@ -15,7 +18,8 @@ the `setting` attribute. Pandoc parses the document; this filter replaces each
 
 Glosses in capitals (`1SG`, `PAST`, in `g:m` and `g:w`) are set in small capitals,
 forms and lemmas (`a`, `c`, `l`) in italics, homonym numbers of `c:m` lemmas (`a_2`)
-as subscripts, and `_` written for spaces is shown as a space.
+as subscripts, `_` written for spaces is shown as a space and the placeholder `•`
+(a missing value) as an empty cell.
 The rest of the document (other text, other divs) is left to pandoc.
 
 Options, as metadata (front matter, or pandoc -M):
@@ -73,8 +77,12 @@ local UNSMART = {
   ["\u{2026}"] = "...",
 }
 
--- Inlines with the quotations (smart extension) put back as quote characters: a
--- quotation may span several lines, e.g. two apostrophes on consecutive lines.
+-- Inlines with the quotations (smart extension) and the emphasis put back as the
+-- characters they were made of: a quotation may span several lines, e.g. two
+-- apostrophes on consecutive lines. `_` is not escaped in IGT lines, so pandoc may
+-- read `_…_` (`_ _\n'_'`) as emphasis; `*` always is, so any emphasis comes from `_`.
+local DELIMITERS = { Emph = "_", Strong = "__" }
+
 local function flatten(inlines, out)
   for _, el in ipairs(inlines) do
     if el.t == "Quoted" then
@@ -82,6 +90,10 @@ local function flatten(inlines, out)
       out[#out + 1] = pandoc.Str(q)
       flatten(el.content, out)
       out[#out + 1] = pandoc.Str(q)
+    elseif DELIMITERS[el.t] then
+      out[#out + 1] = pandoc.Str(DELIMITERS[el.t])
+      flatten(el.content, out)
+      out[#out + 1] = pandoc.Str(DELIMITERS[el.t])
     else
       out[#out + 1] = el
     end
@@ -109,8 +121,9 @@ local function text_of(inlines)
   return s
 end
 
--- The lines of an igt div, as pandoc parsed them (one paragraph, one line per SoftBreak).
-local function lines_of(div)
+-- The lines of an igt div, as pandoc parsed them (one paragraph, one line per SoftBreak):
+-- the fallback when the source cannot be read.
+local function parsed_lines(div)
   local lines = {}
   for _, block in ipairs(div.content) do
     if block.t == "Para" or block.t == "Plain" then
@@ -183,7 +196,7 @@ local function lemma_inlines(value)
 end
 
 local function cell_inlines(spec, value, cfg)
-  if value == "_" or value == nil then
+  if value == cfg.placeholder or value == nil then
     return {}
   end
   if spec.code == "a" then
@@ -301,9 +314,20 @@ local function render_block(md, body, number, cfg)
     if spec and line then
       if spec.unit then
         token_lines[#token_lines + 1] = { spec = spec, cells = words(line), cfg = cfg }
-      elseif sentence_lines[spec.code] and not line:match("^[_%s]*$") then
-        -- a sentence-level line of only "_" (or blanks) is empty, whatever its length
-        table.insert(sentence_lines[spec.code], { spec = spec, text = trim(line) })
+      elseif sentence_lines[spec.code] then
+        local text = trim(line)
+        if spec.code == "t" then
+          -- translations are between quotes: 'I shot the pig.', '•' when there is none
+          text = text:match("^'(.*)'$") or text
+        end
+        -- a sentence-level line of only placeholders (or blanks) is empty
+        local empty = true
+        for w in text:gmatch("%S+") do
+          empty = empty and w == cfg.placeholder
+        end
+        if not empty then
+          table.insert(sentence_lines[spec.code], { spec = spec, text = trim(text) })
+        end
       end
     end
   end
@@ -364,15 +388,114 @@ local function config(meta)
     return stringify(v)
   end
   local smallcaps = option("igt-smallcaps")
+  -- files written before version 0.4: "_" placeholder and backslash escapes
+  local major, minor = (option("version") or ""):match("^(%d+)%.(%d+)")
+  local legacy = major ~= nil and (tonumber(major) == 0 and tonumber(minor) < 4)
   return {
+    legacy = legacy,
+    placeholder = legacy and "_" or "\u{2022}",
     align = option("align") or "word",
     columns = tonumber(option("igt-columns") or "") or 8,
     smallcaps = smallcaps ~= false and smallcaps ~= "false",
   }
 end
 
+-- ------------------------------------------------------------------ source
+
+local function is_igt_fence(line)
+  local rest = line:match("^:::+%s*(.-)%s*$")
+  if not rest or rest == "" or rest:match("^:*$") then
+    return false
+  end
+  if rest:sub(1, 1) == "{" then
+    return (" " .. rest:gsub("[{}]", " ") .. " "):find("%s%.igt%s") ~= nil
+  end
+  return rest:match("^igt[%s:]*$") ~= nil
+end
+
+-- The lines of each igt div of a file, as igtcorpus reads them: the front matter and
+-- fenced code blocks are skipped, blank lines inside a div are skipped.
+local function source_blocks(content, blocks)
+  local lines = split((content:gsub("\r\n", "\n")), "\n")
+  local i = 1
+  if lines[1] and lines[1]:match("^%-%-%-%s*$") then
+    i = 2
+    while lines[i] and not lines[i]:match("^%-%-%-%s*$") and not lines[i]:match("^%.%.%.%s*$") do
+      i = i + 1
+    end
+    i = i + 1
+  end
+  local code = nil -- the fence of the code block we are in
+  while i <= #lines do
+    local line = lines[i]
+    if code then
+      if line:match("^%s*" .. code) then
+        code = nil
+      end
+    elseif line:match("^%s*```") or line:match("^%s*~~~") then
+      code = line:match("^%s*(```)") or "~~~"
+    elseif is_igt_fence(line) then
+      local body = {}
+      i = i + 1
+      while lines[i] and not lines[i]:match("^:::+%s*$") do
+        if lines[i]:match("%S") then
+          body[#body + 1] = lines[i]
+        end
+        i = i + 1
+      end
+      blocks[#blocks + 1] = body
+    end
+    i = i + 1
+  end
+  return blocks
+end
+
+-- The lines of the igt divs of the input files, or nil when they cannot be read.
+local function read_sources()
+  local files = PANDOC_STATE and PANDOC_STATE.input_files or {}
+  if #files == 0 then
+    return nil
+  end
+  local blocks = {}
+  for _, name in ipairs(files) do
+    if name == "-" then
+      return nil
+    end
+    local f = io.open(name, "r")
+    if not f then
+      return nil
+    end
+    source_blocks(f:read("a"), blocks)
+    f:close()
+  end
+  return blocks
+end
+
+local MD_ESCAPE = "\\(%p)" -- a backslash before ASCII punctuation
+
+-- ------------------------------------------------------------------ filter
+
 function Pandoc(doc)
   local cfg = config(doc.meta)
+  local n_divs = 0
+  doc.blocks:walk({
+    Div = function(div)
+      if div.classes:includes("igt") then
+        n_divs = n_divs + 1
+      end
+    end,
+  })
+  local sources = read_sources()
+  if sources and #sources ~= n_divs then
+    io.stderr:write(
+      string.format(
+        "igtmarkdown.lua: %d igt divs in the sources, %d read by pandoc: using pandoc's reading\n",
+        #sources,
+        n_divs
+      )
+    )
+    sources = nil
+  end
   local number = 0
   doc.blocks = doc.blocks:walk({
     Div = function(div)
@@ -384,7 +507,18 @@ function Pandoc(doc)
       for k, v in pairs(div.attributes) do
         md[k] = v
       end
-      div.content = render_block(md, lines_of(div), number, cfg)
+      local lines
+      if sources then
+        lines = sources[number]
+        if cfg.legacy then
+          for i, line in ipairs(lines) do
+            lines[i] = line:gsub(MD_ESCAPE, "%1")
+          end
+        end
+      else
+        lines = parsed_lines(div)
+      end
+      div.content = render_block(md, lines, number, cfg)
       return div
     end,
   })

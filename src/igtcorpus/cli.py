@@ -227,7 +227,8 @@ def igtc_parser() -> argparse.ArgumentParser:
         help="igtmarkdown: lines to write and their order, among o (unsegmented sentence), "
         "a:w, a:m (word, morph forms), l:m (lemmas), n:m (homonym numbers), c:m (lemmas "
         "with their homonym number, lemma_N), s:w, s:m (word, morph parts of speech), "
-        "g:w, g:m (word, morph glosses), t (translation), each optionally followed by @lang "
+        "g:w, g:m (word, morph glosses), t (translation, between quotes, '•' when the sentence "
+        "has none; always written when asked for), each optionally followed by @lang "
         f"for the same field in another language (g:m@tpi); default: {DEFAULT_SETTING}",
     )
     text.add_argument(

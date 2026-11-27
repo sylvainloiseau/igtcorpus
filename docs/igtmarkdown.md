@@ -1,4 +1,4 @@
-# igtmarkdown format, version 0.2
+# igtmarkdown format, version 0.4
 
 igtmarkdown stores interlinear glossed text in [pandoc Markdown](https://pandoc.org/MANUAL.html#pandocs-markdown).
 Each file holds one text: a YAML metadata block, then one fenced div per sentence. A file can be:
@@ -17,7 +17,7 @@ Each file holds one text: a YAML metadata block, then one fenced div per sentenc
 ```markdown
 ---
 format: igtmarkdown
-version: "0.2"
+version: "0.4"
 doc_id: "T1"
 doc_title: "The pig"
 align: morph
@@ -44,7 +44,7 @@ a mami -mo
 2 _ _
 pers n n:cl
 1SG pig a|b
-I shot the pig.
+'I shot the pig.'
 :::
 ```
 
@@ -71,7 +71,7 @@ attributes   := "{" "#" sent-id " .igt" (" " key "=" quoted-value)* "}"
 | Key | Value |
 |---|---|
 | `format` | `igtmarkdown` |
-| `version` | `"0.2"`; incompatible changes increase the major number. 0.2 added the `g:w`, `s:w`, `l:m` and `n:m` lines; 0.1 files are read unchanged |
+| `version` | `"0.4"`; incompatible changes increase the major number. 0.2 added the `g:w`, `s:w`, `l:m` and `n:m` lines; 0.3 puts translations between quotes and always writes them; 0.4 writes the lines without escapes and uses `•` as placeholder instead of `_`. Older files are read unchanged |
 | `doc_id` | text identifier (also the file name) |
 | `doc_title` | text title, `""` if unknown |
 | `align` | `word` or `morph`: how the lines annotating morphs are split into cells |
@@ -145,7 +145,7 @@ Each block is a pandoc fenced div. Its opening fence holds the sentence metadata
 | `s:m` | parts of speech of the morphs | depends on `align` |
 | `g:w` | glosses of the words | one per word |
 | `g:m` | glosses of the morphs | depends on `align` |
-| `t` | free translation | one, spaces kept |
+| `t` | free translation, between single quotes: `'I shot the pig.'`; `'•'` when there is none | one, spaces kept |
 
 The writer's default setting is `o,a:w,a:m,l:m,g:m,t`. It has no part of speech and no homonym
 line: add `s:m` and `n:m` (`--setting o,a:w,a:m,l:m,n:m,s:m,g:m,t`) for files meant to be read
@@ -157,14 +157,14 @@ annotate the whole sentence. Alignment of the `:m` lines:
 - `align: word`: one cell per word, holding the values of its morphs, which can then be aligned
   with `a:w`. Forms and lemmas are concatenated (`mami-mo`, the morph forms carry their own
   boundary markers). Parts of speech, glosses and homonym numbers are joined with `-`
-  (`pig-a|b`). In these lines, a morph without a value is written `_`, so that each value
-  keeps the place of its morph: `pig-_`, `2-_`, not `pig-`, `2-`. A word none of whose morphs
-  has a value is `_`.
+  (`pig-a|b`). In these lines, a morph without a value is written `•`, so that each value
+  keeps the place of its morph: `pig-•`, `2-•`, not `pig-`, `2-`. A word none of whose morphs
+  has a value is `•`.
 - `align: morph`: one cell per morph (`mami -mo`, `pig a|b`). A word without morphs, such as a
   punctuation word, has no cell. `morphs` tells which cells belong to which word.
 
 The `:w` lines are not affected by `align`. `g:w` and `s:w` hold the word's own gloss and part
-of speech (FLEx word `gls` and `pos`), `_` when it has none: they are never built from the
+of speech (FLEx word `gls` and `pos`), `•` when it has none: they are never built from the
 values of the morphs (that is `g:m` with `align: word`).
 
 ### Languages: `@lang`
@@ -183,37 +183,43 @@ languages:
 
 Cells are separated by spaces. Readers split on runs of whitespace, so cells may be padded by
 hand to line up columns. To keep the cells aligned:
-- an empty cell is written `_`;
+- an empty cell is written `•` (U+2022 BULLET), the placeholder;
 - whitespace inside a value is written `_`, so `n  (o)` becomes `n_(o)`. This cannot be undone.
 
-A block omits `o` when the sentence has no unsegmented text. FLEx exports have none. A block
-omits `t` (or `t@lang`) when the sentence has no translation. The block's `setting` always lists
-exactly the lines present, so two blocks of a file may have different settings. A writer may
+The placeholder is not `_`, which is common in the values themselves (`a_2`, `n_(o)`, a gloss
+`_`): a `_` cell is the value `_`.
+
+A block omits `o` when the sentence has no unsegmented text. FLEx exports have none. A `t` (or
+`t@lang`) line, by contrast, is always written when the setting asks for it, as `'•'` when the
+sentence has no translation, so the translation is always the last line with the default
+setting. The block's `setting` always lists exactly the lines present, so two blocks of a file
+may have different settings. A writer may
 also be asked for a subset of the lines, in another order (`igtc --setting a:m,g:m,t`).
 
 The words of a sentence-level line (`o`, `t`) are separated by single spaces, without leading or
-trailing space. Such a line is not aligned with the words, so it is never padded with one `_` per
-word. An empty translation is no line at all, not `_ _ _`. Readers treat a sentence-level line
-made only of `_` and whitespace (`_`, `_ _ _`) as empty, and the pandoc filter does not show it.
+trailing space. Such a line is not aligned with the words, so it is never padded with one `•` per
+word: an empty translation is `'•'`, not `'• • •'`. Readers treat a sentence-level line made
+only of `•` and whitespace (`•`, `• • •`, `'•'`) as empty, and the pandoc filter does not show it.
 
-### Escapes
+A translation line starts and ends with `'`. Quotes inside it are not escaped: readers remove
+only the first and the last character, so `''quoted''` is the translation `'quoted'`. A `t` line
+without enclosing quotes, as in files written before version 0.3, is read as it is.
 
-Pandoc reads the lines of a block as one paragraph, one line per line break. So that it reads
-them as plain text, the writer backslash-escapes what pandoc would otherwise interpret:
+### No escapes
 
-- everywhere: `` \ * ` < [ ~ ^ $ @ & `` (emphasis, code, HTML, links, sub- and superscripts,
-  math, citations, entities);
-- an `_` that could start emphasis: one not preceded by a letter or digit, and followed by a
-  non-space or ending the line. `a_2`, `n_(o)` and most `_` cells are not escaped;
-- at the start of a line, what would start a block: `# > : | %`, a `-` or `+` cell (lists), a
-  list number (`1.`, `a)`, `(i)`), a line of `- _ = * +` (rules, headings), `:::` (fences).
+The lines are written exactly as their values are: nothing is escaped, and a backslash in a
+file is a backslash in the value (`be_there\AOR`). Readers take each line as it is. The only
+characters with a meaning are the spaces between cells, the enclosing quotes of the `t` lines and
+the placeholder `•`. A line made only of colons (`:::`) would close the block, so a sentence
+reduced to a word `:::` cannot be written.
 
-Readers remove the backslash before any ASCII punctuation, as pandoc does. FLEx exports rarely
-need any escape.
+Files written before version 0.4 have `_` as placeholder and backslash escapes (`\*`, `\_`):
+readers recognise them by their `version` and remove the backslash before any ASCII
+punctuation, as pandoc does.
 
-Pandoc's `smart` extension (on by default) turns `'`, `"`, `--` and `...` into typographic
-characters. The pandoc filter turns them back in the IGT lines, so `-f markdown` and
-`-f markdown-smart` give the same result.
+Pandoc may read markup in the lines (`*a*`, `_x_`, `# h`, smart quotes...), so the pandoc
+filter does not use pandoc's reading of the lines: it reads them from the input files (see
+below).
 
 ## Reading
 
@@ -223,14 +229,15 @@ file, one text each, in name order.
 - With `align: morph`, the corpus is rebuilt exactly, except that `_` written for whitespace is
   kept as `_`. Use `--align morph` for files you mean to read back.
 - With `align: word`, the morphs of a word cannot be told apart. Each word gets a single morph
-  holding the cell values, and the reader logs a warning. A word whose morph cells are all `_`
+  holding the cell values, and the reader logs a warning. A word whose morph cells are all `•`
   gets no morph.
 - `g:w` and `s:w` cells are read into word properties.
 - In an `a:w` cell, a word without morphs whose value is only punctuation is read into the
   `punct` property. Any other value goes into the `a:w` property.
-- A `_` cell gives no property. In `c:m` cells (with `align: morph`), a final `_N` is read as the
+- A `•` cell gives no property (`_` in files older than version 0.4). In `c:m` cells (with `align: morph`), a final `_N` is read as the
   homonym number. When a block has both `c:m` and `l:m` or `n:m`, the values of `l:m` and `n:m`
   win.
+- The enclosing quotes of `t` lines are removed; `'•'` gives no property.
 - Readers ignore setting items they do not know. Their lines are skipped, so later versions can
   add lines.
 - Blank lines inside a block are skipped.
@@ -249,8 +256,13 @@ $ pandoc 2014T1.igt.md --lua-filter "$(python -m igtcorpus.pandoc)" -o 2014T1.do
 $ pandoc 2014T1.igt.md --lua-filter "$(python -m igtcorpus.pandoc)" -s -o 2014T1.pdf
 ```
 
-Pandoc parses the file. The filter replaces the content of each `igt` div, keeping its
-identifier and attributes, with a numbered example:
+Pandoc parses the file, and the filter replaces the content of each `igt` div, keeping its
+identifier and attributes. The lines of the div are not taken from pandoc, which may have read
+markup in them, but from the input files, read as igtcorpus reads them (the front matter and
+fenced code blocks are skipped). The filter falls back on pandoc's reading when the input is
+standard input, or when it finds a different number of `igt` divs than pandoc (it then says so
+on standard error), for example when a line would make pandoc end the div. Each div becomes a
+numbered example:
 
 1. the number and the unsegmented sentence (`o`), in italics;
 2. the word and morph lines as a table (class `igt-lines`), one column per cell:
@@ -258,9 +270,10 @@ identifier and attributes, with a numbered example:
    - word forms, morph forms and lemmas (`a`, `l`, `c`) are in italics, and the homonym
      numbers of `c:m` are subscripts;
    - glosses in capitals (`1SG`, `PST`, in `g:w` and `g:m`) are set in small capitals;
-   - `_` written for a space is shown as a space;
+   - `_` written for a space is shown as a space, and a `•` cell as an empty cell;
    - long sentences are cut into several tables;
-3. the translations (`t`, `t@lang`) between quotes, with the language in brackets.
+3. the translations (`t`, `t@lang`) between typographic quotes (‘…’, in place of the `'…'` of
+   the file), with the language in brackets.
 
 The rest of the document, other divs included, is left to pandoc. The title is taken from
 `doc_title` when the front matter has no `title`. Options are metadata, set in the front matter

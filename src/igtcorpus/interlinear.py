@@ -29,7 +29,7 @@ from the property of the same type in language ``lang`` (``gls_tpi`` instead of
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -220,19 +220,19 @@ class IgtBlock:
         return ",".join(li.spec.setting for li in self.lines)
 
 
-def cell(value: str) -> str:
+def cell(value: str, placeholder: str = EMPTY_FIELD) -> str:
     """A token cell: each run of whitespace is replaced by ``_`` so that the
-    space-separated cells stay aligned; ``_`` when empty."""
-    return "_".join(value.split()) or EMPTY_FIELD
+    space-separated cells stay aligned; ``placeholder`` when empty."""
+    return "_".join(value.split()) or placeholder
 
 
-def sentence_text(value: str) -> str:
+def sentence_text(value: str, placeholder: str = EMPTY_FIELD) -> str:
     """The text of a sentence-level line (``o``, ``t``): words separated by single
     spaces; ``""`` when there is none. Such a line is not aligned with the words, so
-    an empty one is never padded with one ``_`` per word: a value made only of
-    whitespace and ``_`` counts as empty."""
+    an empty one is never padded with one placeholder per word: a value made only of
+    whitespace and ``placeholder`` counts as empty."""
     words = value.split()
-    return "" if all(w == EMPTY_FIELD for w in words) else " ".join(words)
+    return "" if all(w == placeholder for w in words) else " ".join(words)
 
 
 def sentence_cell(value: str) -> str:
@@ -251,8 +251,8 @@ _MORPH_JOINER = {"a:m": "", "c:m": "", "l:m": "", "n:m": "-", "s:m": "-", "g:m":
 """How the morph values of a word are joined in a word-aligned cell."""
 
 _PLACEHOLDER_JOINED = {"n:m", "s:m", "g:m"}
-"""Lines whose missing morph values are written ``_`` in a word-aligned cell (``pig-_``,
-``2-_``), so that each value keeps the place of its morph."""
+"""Lines whose missing morph values are written as the placeholder in a word-aligned cell
+(``pig-_``, ``2-_``), so that each value keeps the place of its morph."""
 
 
 def _morph_getter(spec: LineSpec, fields: FieldMapping) -> Callable[[Morph], str]:
@@ -281,11 +281,16 @@ def build_block(
     fields: FieldMapping,
     align: Align = "word",
     specs: Sequence[LineSpec] | None = None,
+    keep_empty: Collection[str] = (),
+    placeholder: str = EMPTY_FIELD,
 ) -> IgtBlock:
     """The metadata and lines of a sentence.
 
     :param specs: the lines to build, in order (default: those of :data:`PLAIN_SETTING`).
-        Sentence-level lines (``o``, ``t``) are left out when the sentence has no value.
+        Sentence-level lines (``o``, ``t``) are left out when the sentence has no value...
+    :param keep_empty: ...except those whose code is listed here (``("t",)``), which are
+        then a single placeholder cell.
+    :param placeholder: written for a missing value (``_``; igtmarkdown uses ``•``).
     """
     if align not in ("word", "morph"):
         raise ValueError(f"align must be 'word' or 'morph', not {align!r}")
@@ -293,16 +298,17 @@ def build_block(
     words: Sequence[Word] = view.sentence.get(Word)
 
     metadata = [("sent_id", view.id), ("origin_s_id", view.origin_id)]
-    metadata += [(k, get_prop(props, k, EMPTY_FIELD)) for k in fields.sentence_extra_fields]
+    metadata += [(k, get_prop(props, k, placeholder)) for k in fields.sentence_extra_fields]
 
     lines: list[IgtLine] = []
     for spec in PLAIN_SPECS if specs is None else specs:
         if spec.sentence_level:
-            value = sentence_text(get_prop(props, field_for(spec, fields)))
-            if value:
-                lines.append(IgtLine(spec, [value]))
+            value = sentence_text(get_prop(props, field_for(spec, fields)), placeholder)
+            if value or spec.code in keep_empty:
+                lines.append(IgtLine(spec, [value or placeholder]))
         elif spec.unit == "w":
-            lines.append(IgtLine(spec, [cell(_word_cell(w, spec, fields)) for w in words]))
+            cells = [cell(_word_cell(w, spec, fields), placeholder) for w in words]
+            lines.append(IgtLine(spec, cells))
         else:
             getter = _morph_getter(spec, fields)
             if align == "morph":
@@ -316,7 +322,7 @@ def build_block(
                         cells.append("")  # "_", not "-" or "----" (empty values joined)
                         continue
                     if spec.base in _PLACEHOLDER_JOINED:
-                        values = [v or EMPTY_FIELD for v in values]  # "2-_", not "2-"
+                        values = [v or placeholder for v in values]  # "2-_", not "2-"
                     cells.append(joiner.join(values))
-            lines.append(IgtLine(spec, [cell(c) for c in cells]))
+            lines.append(IgtLine(spec, [cell(c, placeholder) for c in cells]))
     return IgtBlock(view, metadata, lines)

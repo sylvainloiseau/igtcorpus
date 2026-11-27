@@ -157,7 +157,7 @@ def test_elan_translations_and_ids(eaf_file, tmp_path, capsys, fmt):
     [f] = out.iterdir()
     assert f.name.startswith("BEJ_MV_CONV_01_RICH.")
     content = f.read_text(encoding="utf-8")
-    marker = {"plain": "\n-T: Er,\n", "igtmarkdown": "\nEr,\n", "conll": "\n# text_en = Er,\n"}
+    marker = {"plain": "\n-T: Er,\n", "igtmarkdown": "\n'Er,'\n", "conll": "\n# text_en = Er,\n"}
     assert marker[fmt] in content
     assert 'origin_s_id="a4931"' in content or "origin_s_id = a4931" in content
 

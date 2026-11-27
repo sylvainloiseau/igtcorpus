@@ -4,7 +4,7 @@ A file starts with a YAML front matter, followed by one fenced block per sentenc
 
     ---
     format: igtmarkdown
-    version: "0.2"
+    version: "0.4"
     doc_id: "T1"
     doc_title: "The pig"
     align: morph
@@ -18,12 +18,12 @@ A file starts with a YAML front matter, followed by one fenced block per sentenc
     a mami-mo
     a mami -mo
     1SG pig a|b
-    I shot the pig.
+    'I shot the pig.'
     :::
 
 Blocks are pandoc fenced divs of class ``igt``: the sentence id is the div
-identifier and the other metadata are attributes. In the lines, characters that
-pandoc Markdown would interpret are backslash-escaped (:func:`escape_markdown`).
+identifier and the other metadata are attributes. The lines are written as they
+are, without any escape; a missing value is written ``•`` (:data:`PLACEHOLDER`).
 
 The ``setting`` of a block lists its lines, in order (codes in
 :mod:`igtcorpus.interlinear`). ``align`` tells how the ``:m`` lines are split into
@@ -64,7 +64,7 @@ LOGGER = logging.getLogger(__name__)
 PathLike = str | os.PathLike[str]
 
 FORMAT_NAME = "igtmarkdown"
-FORMAT_VERSION = "0.2"
+FORMAT_VERSION = "0.4"
 EXTENSION = ".igt.md"
 FENCE = ":::"
 
@@ -72,6 +72,15 @@ RESERVED_KEYS = ("sent_id", "origin_s_id", "paragraph", "morphs", "setting", "id
 """Block attributes defined by the format (or by pandoc); other keys are sentence properties."""
 IGT_CLASS = "igt"
 """Class of the divs holding a sentence."""
+TRANSLATION_QUOTE = "'"
+"""Encloses the translation lines (``t``, ``t@lang``): ``'I shot the pig.'``, ``'•'``."""
+PLACEHOLDER = "\u2022"
+"""``•``, written for a missing value: an empty cell, an empty translation (``'•'``), the
+missing morph values of a word-aligned cell (``pig-•``)."""
+LEGACY_PLACEHOLDER = EMPTY_FIELD
+"""``_``, the placeholder of the files written before version 0.4."""
+LEGACY_VERSION = (0, 4)
+"""Files of an older version have ``_`` as placeholder and backslash escapes."""
 
 _BARE_KEY = re.compile(r"^[A-Za-z_][A-Za-z0-9_.\-]*$")
 _YAML_RESERVED = {"true", "false", "null", "yes", "no", "on", "off", "y", "n", "~"}
@@ -93,57 +102,27 @@ def key(name: str) -> str:
     return quote(name)
 
 
-_MD_ALWAYS = re.compile(r"([\\`*<\[~^$@&])")
-"""Characters escaped wherever they are: they would start inline Markdown
-(emphasis, code, raw HTML, links, sub/superscript, math, citations, entities)."""
-_MD_LIST_MARKER = re.compile(r"^(\(?)([0-9]+|[A-Za-z]|[ivxlcdmIVXLCDM]+)([.)])$")
-_MD_RULE = re.compile(r"^[-_=*+ ]+$")
+def quote_translation(text: str) -> str:
+    """A translation line: the text between quotes, ``'•'`` when there is none."""
+    return f"{TRANSLATION_QUOTE}{text or PLACEHOLDER}{TRANSLATION_QUOTE}"
 
 
-def _escape_underscores(line: str) -> str:
-    """Escape the ``_`` that could open emphasis: not preceded by a letter or digit,
-    and followed by a non-space or ending the line (pandoc then pairs it with an
-    ``_`` of the next line): ``_foo``, ``(_x``, a final ``_`` cell. ``a_2``, ``n_(o)``
-    and the other lone ``_`` cells are left as they are."""
-    out = []
-    for i, c in enumerate(line):
-        if c == "_":
-            before = line[i - 1] if i else " "
-            after = line[i + 1] if i + 1 < len(line) else ""
-            if not before.isalnum() and before != "\\" and not after.isspace():
-                out.append("\\")
-        out.append(c)
-    return "".join(out)
-
-
-def escape_markdown(line: str) -> str:
-    """Backslash-escape what pandoc Markdown would not read as plain text.
-
-    Inside a block, pandoc reads the lines as one paragraph: ``*``, ``<…>``, ``~``,
-    ``^``, ``$``, ``@``, ``[``, `````, ``&``, ``\\`` and ``_`` opening emphasis are
-    escaped everywhere, and at the start of a line the markers of headings, block
-    quotes, lists, fences, rules and tables. The igtcorpus reader and pandoc both
-    remove the escapes.
-    """
-    line = _escape_underscores(_MD_ALWAYS.sub(r"\\\1", line))
-    if not line:
-        return line
-    first = line.split(" ", 1)[0]
-    if line[0] in "#>:|%" or (first in ("-", "+")) or _MD_RULE.match(line):
-        return "\\" + line
-    m = _MD_LIST_MARKER.match(first)
-    if m and (first == line or line[len(first)] == " "):
-        if m[1]:
-            return "\\" + line
-        return line[: len(first) - 1] + "\\" + line[len(first) - 1 :]
-    return line
+def unquote_translation(line: str) -> str:
+    """The text of a translation line, without its enclosing quotes (files written
+    before version 0.3 have none)."""
+    text = line.strip()
+    q = TRANSLATION_QUOTE
+    if len(text) >= 2 and text.startswith(q) and text.endswith(q):
+        return text[1:-1]
+    return text
 
 
 _MD_ESCAPE = re.compile(r"\\([!-/:-@\[-`{-~])")
 
 
 def unescape_markdown(line: str) -> str:
-    """Remove the backslash before ASCII punctuation, as pandoc does."""
+    """Remove the backslash before ASCII punctuation, as pandoc does (files written before
+    version 0.4 escaped the characters that pandoc Markdown would interpret)."""
     return _MD_ESCAPE.sub(r"\1", line)
 
 
@@ -370,7 +349,13 @@ class IgtMarkdown:
             with open(filename, "w", encoding="utf-8", newline="\n") as f:
                 cls._write_front_matter(f, stem, title, align, header_fields)
                 for s in iter_sentences(stem, text, fields):
-                    cls._write_block(f, build_block(s, fields, align, specs), align)
+                    cls._write_block(
+                        f,
+                        build_block(
+                            s, fields, align, specs, keep_empty=("t",), placeholder=PLACEHOLDER
+                        ),
+                        align,
+                    )
             written.append(filename)
         return written
 
@@ -431,8 +416,10 @@ class IgtMarkdown:
         for line in block.lines:
             text = " ".join(line.cells)
             if line.spec.sentence_level:
-                text = " ".join(text.split())  # as pandoc reads it: no leading or double spaces
-            f.write(escape_markdown(text or EMPTY_FIELD) + "\n")
+                text = " ".join(text.split())  # no leading or double spaces
+            if line.spec.code == "t":
+                text = quote_translation(sentence_text(text, PLACEHOLDER))
+            f.write((text or PLACEHOLDER) + "\n")
         f.write(f"{FENCE}\n")
 
     # ------------------------------------------------------------ reading
@@ -486,12 +473,19 @@ class IgtMarkdown:
         align = front.get("align", "word")
         if align not in ("word", "morph"):
             raise InvalidDocumentError(f"{path}: align must be 'word' or 'morph', not {align!r}")
+        legacy = _version(version) < LEGACY_VERSION
         mapping = front.get("fields", {})
-        reader = _BlockReader(path, fields, mapping if isinstance(mapping, dict) else {}, align)
+        reader = _BlockReader(
+            path,
+            fields,
+            mapping if isinstance(mapping, dict) else {},
+            align,
+            LEGACY_PLACEHOLDER if legacy else PLACEHOLDER,
+        )
 
         groups: list[list[Sentence]] = []
         current_par: str | None = None
-        for lineno, metadata, block_lines in cls._iter_blocks(path, lines, end + 1):
+        for lineno, metadata, block_lines in cls._iter_blocks(path, lines, end + 1, legacy):
             sentence = reader.sentence(lineno, metadata, block_lines)
             par = metadata.get("paragraph", "1")
             if current_par is None or par != current_par:
@@ -510,12 +504,13 @@ class IgtMarkdown:
 
     @staticmethod
     def _iter_blocks(
-        path: Path, lines: list[str], start: int
+        path: Path, lines: list[str], start: int, legacy: bool = False
     ) -> Iterator[tuple[int, dict[str, str], list[str]]]:
         """Yield ``(line number, attributes, lines)`` for each div of class ``igt``.
 
         Other text, including other divs, is ignored. Blank lines inside a block are
-        skipped; Markdown escapes are removed from the lines.
+        skipped. The lines are taken as they are, except in files older than version 0.4
+        (``legacy``), whose Markdown escapes are removed.
         """
         i = start
         while i < len(lines):
@@ -532,12 +527,20 @@ class IgtMarkdown:
                 i += 1
                 while i < len(lines) and not _CLOSE_FENCE.match(lines[i]):
                     if lines[i].strip():
-                        body.append(unescape_markdown(lines[i]))
+                        body.append(unescape_markdown(lines[i]) if legacy else lines[i])
                     i += 1
                 if i == len(lines):
                     raise InvalidDocumentError(f"{path}:{lineno}: block not closed by '{FENCE}'")
                 yield lineno, attributes, body
             i += 1
+
+
+def _version(value: object) -> tuple[int, ...]:
+    """``"0.3"`` -> ``(0, 3)``; the current version when missing or unreadable."""
+    try:
+        return tuple(int(n) for n in str(value).split("."))
+    except ValueError:
+        return tuple(int(n) for n in FORMAT_VERSION.split("."))
 
 
 def _is_punctuation(value: str) -> bool:
@@ -548,9 +551,15 @@ class _BlockReader:
     """Turns the blocks of one file into sentences."""
 
     def __init__(
-        self, path: Path, fields: FieldMapping, mapping: dict[str, str], align: str
+        self,
+        path: Path,
+        fields: FieldMapping,
+        mapping: dict[str, str],
+        align: str,
+        placeholder: str = PLACEHOLDER,
     ) -> None:
         self.path = path
+        self.placeholder = placeholder
         self.fields = fields
         self.mapping = mapping
         self.align = align
@@ -584,7 +593,7 @@ class _BlockReader:
                 lineno, f"setting has {len(items)} item(s) but the block has {len(lines)} line(s)"
             )
         props: Properties = {
-            k: v for k, v in metadata.items() if k not in RESERVED_KEYS and v != EMPTY_FIELD
+            k: v for k, v in metadata.items() if k not in RESERVED_KEYS and v != self.placeholder
         }
         origin = self.prop("origin_s_id")
         if origin and metadata.get("origin_s_id"):
@@ -598,7 +607,9 @@ class _BlockReader:
                 LOGGER.debug("%s:%d: unknown line %r ignored", self.path, lineno, item)
             elif spec.sentence_level:
                 prop = self.prop(spec.setting, spec)
-                text = sentence_text(line)  # "_", "_ _ _" or blank: no value
+                if spec.code == "t":
+                    line = unquote_translation(line)
+                text = sentence_text(line, self.placeholder)  # "•", "• • •", blank: none
                 if prop and text:
                     props[prop] = text
             else:
@@ -645,7 +656,7 @@ class _BlockReader:
                     self.path,
                 )
             counts = [
-                0 if all(cells[i] == EMPTY_FIELD for _, cells in morph_lines) else 1
+                0 if all(cells[i] == self.placeholder for _, cells in morph_lines) else 1
                 for i in range(n_words)
             ]
             n_morphs = n_words
@@ -671,7 +682,7 @@ class _BlockReader:
             w_props: Properties = {}
             for spec, cells in word_lines:
                 value = cells[w_index]
-                if value == EMPTY_FIELD:
+                if value == self.placeholder:
                     continue
                 punct = self.prop("punct") if spec.setting == "a:w" else None
                 if n == 0 and punct and _is_punctuation(value):
@@ -692,7 +703,7 @@ class _BlockReader:
         return words
 
     def _set_morph_prop(self, props: Properties, spec: LineSpec, value: str) -> None:
-        if value == EMPTY_FIELD:
+        if value == self.placeholder:
             return
         prop = self.prop(spec.setting, spec)
         if not prop:

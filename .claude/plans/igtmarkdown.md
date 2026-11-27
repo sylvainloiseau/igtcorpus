@@ -342,3 +342,12 @@ lines `l:m` / `n:m` (`c:m` kept), default setting `o,a:w,a:m,l:m,g:m,t`
 (`interlinear.DEFAULT_SETTING`; plain text keeps `PLAIN_SETTING`). The reader lets `l:m`/`n:m`
 win over `c:m`. `check_fields` only checks the fields of the lines written
 (`interlinear.fields_used`). Not defined: `l:w`, `n:w`, `c:w`.
+
+## Status (fifth round, format 0.4)
+
+Done: translations quoted (`'…'`, `'•'` when empty, always written; 0.3). IGT lines are no longer
+escaped at all and the placeholder is `•` (`interlinear.build_block(placeholder=…)`; plain text
+keeps `_`). The Lua filter reads the div lines from `PANDOC_STATE.input_files` (skipping the front
+matter and fenced code blocks) and only falls back on pandoc's parse for standard input or when
+the number of `igt` divs differs. Files < 0.4 (`_`, backslash escapes) are still read, by the
+reader and the filter. Limit: a line `:::` closes the block.

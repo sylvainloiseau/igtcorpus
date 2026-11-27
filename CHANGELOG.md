@@ -22,7 +22,8 @@
   instead of `_` (`FieldMapping.word_punct_field`); the CoNLL-U `# text` comment includes them too.
 - Plain text, igtmarkdown: a word-aligned cell whose morphs all lack the value is `_`, not
   the joiners alone (`-`, `----`). In the POS, gloss and homonym lines, a morph lacking the
-  value is written `_` inside the cell (`pig-_`, `_-v`), so each value keeps its place.
+  value is written `_` inside the cell (`pig-_`, `_-v`), so each value keeps its place (igtmarkdown:
+  `•`, `pig-•`).
 - Plain text: an empty or blank translation is written `-T: _`, and translations are written
   with single spaces, without leading spaces.
 - Plain text: whitespace inside a cell (e.g. the FLEx part of speech `n  (o)`, a gloss
@@ -68,6 +69,13 @@
     `FieldMapping.word_gloss_field` / `word_pos_field`, FLEx `gls_<m>` / `pos_<m>`), and
     lemmas and homonym numbers as separate lines (`l:m`, `n:m`) besides `c:m` (`lemma_N`);
     the default setting is `o,a:w,a:m,l:m,g:m,t` (format version 0.2);
+  - translations (`t`, `t@lang`) are written between quotes, `'I shot the pig.'`, and are always
+    written when the setting has them, as `'_'` when the sentence has none (format version 0.3;
+    unquoted translations of older files are still read);
+  - the lines are written as they are, without any backslash escape, and the placeholder for a
+    missing value is `•` instead of `_` (`'•'`, `pig-•`; format version 0.4; the escapes and `_`
+    placeholders of older files are still read); the pandoc filter reads the lines from the input
+    files rather than from pandoc's parse, so markup characters in them are not interpreted;
   - a reader (`IgtMarkdown.read`, `igtc -f igtmarkdown`), taking a file or a directory;
   - the files are pandoc Markdown: each sentence is a fenced div of class `igt`, its metadata
     in pandoc attributes;

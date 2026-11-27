@@ -43,7 +43,9 @@ src/igtcorpus/
                        field_for(spec, fields) gives the property of a line, LINE_FIELDS /
                        fields_used() the FieldMapping attributes; cell() writes whitespace as "_"
   igtmarkdown.py       IgtMarkdown.write/read; blocks are pandoc fenced divs `::: {#id .igt key="v"}`;
-                       escape_markdown/unescape_markdown keep IGT lines plain text for pandoc;
+                       t lines are quoted ('…', '•' when empty, always written: build_block keep_empty);
+                       lines are written verbatim, PLACEHOLDER "•" for a missing value (files < 0.4:
+                       "_" and backslash escapes, removed by unescape_markdown);
                        small parsers for the front matter and pandoc attributes (no PyYAML)
   pandoc/              igtmarkdown.lua: pandoc Lua filter (rendering of .igt divs); `python -m igtcorpus.pandoc`
                        prints its path
@@ -110,9 +112,9 @@ can be overridden with `--*-field` (see `igtc -h`). CoNLL-U puts the POS in XPOS
 - New formats: add a reader/writer module, then register it in `formats.py`. The CLI picks it up.
 - igtmarkdown has no runtime YAML dependency: the writer quotes every value with `json.dumps`, and the
   reader parses that subset itself. PyYAML is a dev dependency, used by the tests to check that the
-  output is real YAML. The pandoc tests are skipped when pandoc is not installed. They check that pandoc reads every
-  IGT line exactly as `IgtMarkdown.read` does (`test_pandoc_reads_lines_verbatim`). Run them
-  after changing `escape_markdown`.
+  output is real YAML. The pandoc tests are skipped when pandoc is not installed. IGT lines are never
+  escaped: the Lua filter reads them from the input files, not from pandoc's parse
+  (`test_pandoc_filter_reads_lines_verbatim`). Run the pandoc tests after changing the filter.
 - Plain-text output is checked byte for byte against `tests/data/expected/`. After an intended
   change, regenerate those files and review the diff.
 - Interlinear writers get their lines from `interlinear.build_block`. A new line kind is added to

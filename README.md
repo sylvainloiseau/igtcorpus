@@ -136,13 +136,15 @@ fenced div of class `igt` per sentence, whose attributes hold the sentence metad
 | `c:m` | lemmas with their homonym number (`a_2`) |
 | `s:w`, `s:m` | parts of speech of the words, of the morphs |
 | `g:w`, `g:m` | glosses of the words, of the morphs |
-| `t` | translation |
+| `t` | translation, between quotes (`'•'` when there is none) |
 
 The default is `o,a:w,a:m,l:m,g:m,t`. Any item can be followed by `@lang`, for example `g:m@tpi`, to give the same line in another
 language.
 
 * `--setting` chooses the lines and their order, e.g. `--setting a:w,g:w,a:m,l:m,n:m,s:m,g:m,t`.
 * `--no-fields-header` leaves out the record of the property each line comes from.
+
+Lines are written as they are, without escapes; `•` stands for a missing value (`pig-•`).
 
 The files can be corrected by hand and read back with `-f igtmarkdown`. Use `--align morph` for
 that: with word alignment, the morphs of a word cannot be split again.
@@ -157,7 +159,7 @@ $ pandoc outdir/2014T1.igt.md --lua-filter "$(python -m igtcorpus.pandoc)" -s -o
 ```markdown
 ---
 format: igtmarkdown
-version: "0.2"
+version: "0.4"
 doc_id: "T1"
 doc_title: "The pig"
 align: morph
@@ -171,7 +173,7 @@ a mami-mo
 a mami -mo
 a mami -mo
 1SG pig a|b
-I shot the pig.
+'I shot the pig.'
 :::
 ```
 
