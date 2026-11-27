@@ -14,12 +14,14 @@ class Conll():
             corpus: Corpus,
             outdir:str=None,
             text_name_field=None,
+            text_id_field=None,
             sentence_id_field=None,
             sentence_text_field=None,
             sentence_ft_field="gls",
             sentence_extra_field:List[str]=[],
             morph_txt_field="txt",
             morph_lemma_field="lemma",
+            homonym_field="cf",
             morph_pos_field="pos",
             morph_extra_field:List[Tuple[str, str]]=[]) -> None:
       """
@@ -43,19 +45,22 @@ class Conll():
 
       for ti, text in enumerate(corpus.get(Text)):
           text_properties = text.get_properties()
-          textname = Conll._get_prop_or_default(text_properties, text_name_field, str(ti))
-          filename = outdir + "/" + textname + ".conll"
+          textid = Conll._get_prop_or_default(text_properties, text_id_field, str(ti))
+          texttitle = Conll._get_prop_or_default(text_properties, text_name_field, "")
+          filename = outdir + "/" + textid + ".conll"
           f = open(filename, 'w')
+          s_n = 0
           for pi, paragraph in enumerate(text.get(Paragraph)):
               for si, sentence in enumerate(paragraph.get(Sentence)):
+                  s_n += 1
                   sentence_properties = sentence.get_properties()
                   morphs_by_words: List[List[Morph]] = [w.get(Morph) for w in sentence.get(Word)]
                   morphs: List[Morph] = [m for ms in morphs_by_words for m in ms]
 
-                  s_id = Conll._get_prop_or_default(
+                  origin_s_id = Conll._get_prop_or_default(
                       sentence_properties,
                       sentence_id_field,
-                      "/".join([str(pi), str(si)])
+                      "/".join([str(pi + 1), str(si + 1)]) #sentence number is 1-based
                   )
 
                   s_text = Conll._get_prop_or_default(sentence_properties, sentence_text_field, "")
@@ -63,10 +68,12 @@ class Conll():
                   s_text = s_text or " ".join(txt for txt in forms)
                   s_text_en = Conll._get_prop_or_default(sentence_properties, sentence_ft_field, Conll.EMPTY_FIELD)
 
-                  Conll._write_sentence_field(f, "sent_id", s_id)
+                  Conll._write_sentence_field(f, "sent_id", textid + "__" + str(s_n))
                   Conll._write_sentence_field(f, "text", s_text)
                   Conll._write_sentence_field(f, "text_en", s_text_en)
-                  Conll._write_sentence_field(f, "doc_id", textname)
+                  Conll._write_sentence_field(f, "doc_id", textid)
+                  Conll._write_sentence_field(f, "doc_title", texttitle)
+                  Conll._write_sentence_field(f, "origin_s_id", origin_s_id)
 
                   for sfield in sentence_extra_field:
                       sv = Conll._get_prop_or_default(sentence_properties, sfield, "_")
@@ -76,6 +83,10 @@ class Conll():
                       props = m.get_properties()
                       txt = forms[im]
                       lemma = Conll._get_prop_or_empty(props, morph_lemma_field)
+                      homonym_index = Conll._get_prop_or_default(props, homonym_field, None)
+                      if homonym_index:
+                          lemma = lemma + "_" + homonym_index
+
                       pos = Conll._get_prop_or_empty(props, morph_pos_field)
                       extra = Conll._get_extra(props, morph_extra_field)
                       token_columns = [str(im + 1),

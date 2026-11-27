@@ -15,3 +15,6 @@ tests/data/tiny.emeld.xml.out
 *.rng~
 *.xsd~
 *.xml~
+build/
+igtcorpus.egg-info/
+/bin/
