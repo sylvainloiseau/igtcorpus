@@ -49,4 +49,7 @@
 - Plain-text writer: `align="morph"`, configurable gloss field and sentence fields
   (merges the former `src/igt.py` draft).
 - CoNLL-U: optional multiword-token lines (`word_ranges`).
+- igtmarkdown writer (`IgtMarkdown`, `igtc -t igtmarkdown`, options `--setting`),
+  sharing its lines with the plain-text writer (`igtcorpus.interlinear`).
+- CLI: `--sentence-text-field`.
 - CLI: per-column field options, `--log-file`, `--word-ranges`, `--pos-column`, `--align`.

@@ -12,6 +12,7 @@ with SIL FLEx or ELAN, between formats:
 | JSON (EMELD-shaped) | yes | yes | `emeld_json.py` (`EmeldJson`) |
 | CoNLL-U (one file per text) | – | yes | `conll.py` |
 | Interlinear plain text (one file per text) | – | yes | `plaintext.py` (`PlainText`) |
+| igtmarkdown (one `.md` file per text; spec in `docs/igtmarkdown.md`) | – | yes | `igtmarkdown.py` (`IgtMarkdown`) |
 | Grew JSON graph (https://grew.fr/doc/json/) | – | yes | `grewjson.py` (`GrewJson`) |
 | RDF / Ligt | – | – | `rdf.py`: unfinished experiment, excluded from mypy/ruff |
 
@@ -36,7 +37,9 @@ src/igtcorpus/
   emeld_json.py        EmeldJson (json.py is a deprecated alias)
   grewjson.py          GrewJson writer
   fields.py            FieldMapping (+ FieldMapping.flex(olang, mlang)) and helpers shared by text writers
-  conll.py, plaintext.py  text writers, one file per text
+  interlinear.py       build_block(): metadata + coded lines (o, a:w, a:m, c:m, s:m, g:m, t) of a sentence,
+                       shared by plaintext.py and igtmarkdown.py; cell() writes whitespace as "_"
+  conll.py, plaintext.py, igtmarkdown.py  text writers, one file per text
   elan.py              ElanCorpoAfr.read(file, tiers=TierNames())
   formats.py           READERS / WRITERS registry used by the CLI
   cli.py               igtc(argv) / emeld(argv) return an exit code; main_igtc/main_emeld are the console scripts
@@ -75,7 +78,7 @@ gitignored files.
 
 ```bash
 pip install -e '.[dev]'
-pytest                       # 91 tests, all write to tmp_path (never into tests/data)
+pytest                       # all write to tmp_path (never into tests/data)
 mypy                         # config in pyproject.toml
 ruff check src tests && ruff format --check src tests
 tox                          # py310–py313
@@ -85,7 +88,7 @@ igtc -i in.xml -o outdir -f emeld -t conll -l tww -m en   # conll/plain: output 
 emeld summary in.xml
 ```
 
-For `conll` and `plain`, `-l` and `-m` build a `FieldMapping.flex(olang, mlang)`, and each field
+For `conll`, `plain` and `igtmarkdown`, `-l` and `-m` build a `FieldMapping.flex(olang, mlang)`, and each field
 can be overridden with `--*-field` (see `igtc -h`). CoNLL-U puts the POS in XPOS by default.
 
 ## Conventions
@@ -95,4 +98,8 @@ can be overridden with `--*-field` (see `igtc -h`). CoNLL-U puts the POS in XPOS
 - Raise `igtcorpus.errors` exceptions, not bare `Exception`. Open files with `encoding="utf-8"`.
 - Mutable default arguments are not allowed. Use tuples or `None`.
 - New formats: add a reader/writer module, then register it in `formats.py`. The CLI picks it up.
-- Changelog: `CHANGELOG.md`. Audit and roadmap: `.claude/plans/audit-improvements.md`.
+- Plain-text output is checked byte for byte against `tests/data/expected/`. After an intended
+  change, regenerate those files and review the diff.
+- Interlinear writers get their lines from `interlinear.build_block`. A new line kind is added to
+  `LINE_SPECS` and `build_block`, not inside a writer.
+- Changelog: `CHANGELOG.md`. Audit and roadmap: `.claude/plans/audit-improvements.md`, `.claude/plans/igtmarkdown.md`.

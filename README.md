@@ -7,6 +7,7 @@ Utilities for converting interlinear glossed texts (IGT) corpora between the fol
 | JSON representation of EMELD | ✓ | ✓ |
 | CoNLL-U (one file per text) | | ✓ |
 | Interlinear plain text (one file per text) | | ✓ |
+| [igtmarkdown](docs/igtmarkdown.md): Markdown with fenced IGT blocks (one file per text) | | ✓ |
 | [Grew JSON](https://grew.fr/doc/json/) graph | | ✓ |
 
 # Installation
@@ -71,16 +72,17 @@ Unit 'text':
 $ igtc -i input.xml -o output.json -f emeld -t json
 $ igtc -i input.xml -o outdir/ -f emeld -t conll -l tww -m en
 $ igtc -i input.xml -o outdir/ -f emeld -t plain -l tww -m en --align morph
+$ igtc -i input.xml -o outdir/ -f emeld -t igtmarkdown -l tww -m en --setting a:m,g:m,t
 $ igtc -i recording.eaf -o output.xml -f elan -t emeld
 ```
 
 * `-f/--fromformat`: `emeld`, `elan`, `json`
-* `-t/--toformat`: `emeld`, `json`, `grewjson`, `conll`, `plain`
-* `-o/--output`: output file; for `conll` and `plain`, an output directory
+* `-t/--toformat`: `emeld`, `json`, `grewjson`, `conll`, `plain`, `igtmarkdown`
+* `-o/--output`: output file; for `conll`, `plain` and `igtmarkdown`, an output directory
   (created if needed) receiving one file per text.
 * `-v` prints progress information; `--log-file FILE` also writes the log to a file.
 
-For `conll` and `plain`, the properties used for each column follow the FLEx
+For `conll`, `plain` and `igtmarkdown`, the properties used for each column follow the FLEx
 conventions, built from the object language (`-l`, e.g. `tww`) and the
 meta-language (`-m`, e.g. `en`):
 
@@ -89,6 +91,7 @@ meta-language (`-m`, e.g. `en`):
 | text id (file name) | `title-abbreviation_<m>` |
 | text title | `title_<m>` |
 | original sentence id | `segnum_<m>` |
+| unsegmented sentence (`o` line; none by default, FLEx has none) | – |
 | sentence translation | `gls_<m>` |
 | word / morph form | `txt_<l>` |
 | lemma (+ homonym number `hn_<l>`) | `cf_<l>` |
@@ -96,7 +99,7 @@ meta-language (`-m`, e.g. `en`):
 | gloss (MISC `Gloss=` in CoNLL-U) | `gls_<m>` |
 
 Each one can be overridden: `--text-id-field`, `--text-name-field`,
-`--sentence-id-field`, `--sentence-ft-field`, `--word-txt-field`,
+`--sentence-id-field`, `--sentence-text-field`, `--sentence-ft-field`, `--word-txt-field`,
 `--morph-txt-field`, `--morph-lemma-field`, `--homonym-field`,
 `--morph-pos-field`, `--morph-gloss-field`; `--sentence-extra-field` (repeatable)
 copies more sentence properties to the sentence headers. Use `emeld summary` to
@@ -104,14 +107,43 @@ see which fields a document contains.
 
 CoNLL-U options: `--pos-column {xpos,upos}` (default `xpos`, since FLEx parts
 of speech are not UD tags), `--word-ranges` (add multiword-token lines so that
-word boundaries are kept). Plain-text option: `--align {word,morph}`.
+word boundaries are kept). Plain text and igtmarkdown: `--align {word,morph}`
+(one cell per word, or per morph, in the lines annotating morphs). Whitespace
+inside a cell is written `_` so that the cells stay aligned.
+
+## igtmarkdown
+
+Each text becomes a Markdown file with a YAML front matter and one fenced
+block per sentence. The `setting` of a block lists its lines: `o` unsegmented
+sentence, `a:w` word forms, `a:m` morph forms, `c:m` lemmas, `s:m` parts of
+speech, `g:m` glosses, `t` translation. `--setting` chooses the lines and their
+order. See [docs/igtmarkdown.md](docs/igtmarkdown.md) for the full specification.
+
+```markdown
+---
+format: igtmarkdown
+version: "0.1"
+doc_id: "T1"
+doc_title: "The pig"
+align: word
+---
+
+::: {sent_id: "T1__1", origin_s_id: "1.1", setting: "a:w,a:m,c:m,s:m,g:m,t"}
+a mami-mo
+a mami-mo
+a_2 mami-mo
+pers n-n:cl
+1SG pig-a|b
+I shot the pig.
+:::
+```
 
 See `igtc -h` for the full list.
 
 # API
 
 ```python
-from igtcorpus import Corpus, Emeld, EmeldJson, ElanCorpoAfr, Conll, PlainText, FieldMapping
+from igtcorpus import Corpus, Emeld, EmeldJson, ElanCorpoAfr, Conll, PlainText, IgtMarkdown, FieldMapping
 from igtcorpus import Morph, Sentence
 
 # Read...
@@ -129,6 +161,7 @@ Emeld.write(corpus, "corpus.xml")
 EmeldJson.write(corpus, "corpus.json")
 Conll.write(corpus, "outdir/", fields=FieldMapping.flex(olang="tww", mlang="en"))
 PlainText.write(corpus, "outdir/", fields=FieldMapping.flex("tww", "en"), align="morph")
+IgtMarkdown.write(corpus, "outdir/", fields=FieldMapping.flex("tww", "en"), setting="a:m,g:m,t")
 ```
 
 ## Data model

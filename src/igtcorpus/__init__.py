@@ -13,6 +13,7 @@ from igtcorpus.emeld_json import EmeldJson
 from igtcorpus.errors import IgtError, InvalidDocumentError, LevelError, UnsupportedFormatError
 from igtcorpus.fields import FieldMapping
 from igtcorpus.grewjson import GrewJson
+from igtcorpus.igtmarkdown import IgtMarkdown
 from igtcorpus.plaintext import PlainText
 
 __version__ = "0.1.0"
@@ -51,6 +52,7 @@ __all__ = [
     "GrewJson",
     "IGTRDF",
     "IgtError",
+    "IgtMarkdown",
     "InvalidDocumentError",
     "LevelError",
     "LevelSpec",
