@@ -19,7 +19,8 @@ morphs of each word joined with ``-``, and ``-T`` the free translation.
 
 With ``align="morph"``, the ``-M``, ``-L``, ``P`` and ``G`` lines have one cell per
 morph instead of one per word, so that they line up morph by morph.
-Empty cells are written ``_`` so that the columns stay aligned.
+Empty cells are written ``_``, and whitespace inside a cell is replaced by ``_``,
+so that the columns stay aligned.
 """
 
 from __future__ import annotations

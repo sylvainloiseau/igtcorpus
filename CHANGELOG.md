@@ -18,6 +18,8 @@
   values are omitted and `|` in MISC values is written `%7C`.
 - ELAN: sentences have `start`/`end` properties (milliseconds) instead of a
   `timestamp` tuple; words have `txt` and `id` properties.
+- Plain text: whitespace inside a cell (e.g. the FLEx part of speech `n  (o)`, a gloss
+  `to slip, to lay`) is written `_` (`n_(o)`), so that cells stay aligned.
 - Errors raise `igtcorpus.errors.IgtError` subclasses instead of `Exception`.
 - `Emeld`: the instance API (`Emeld(filename)`, `create_corpus_obj`) and
   `EmeldToTableCorpusDom` were removed; use `Emeld.read` and `CorpusTable`.

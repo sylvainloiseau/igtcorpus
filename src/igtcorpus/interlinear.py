@@ -116,8 +116,9 @@ class IgtBlock:
 
 
 def cell(value: str) -> str:
-    """A token cell: on one line, ``_`` when empty."""
-    return one_line(value) or EMPTY_FIELD
+    """A token cell: each run of whitespace is replaced by ``_`` so that the
+    space-separated cells stay aligned; ``_`` when empty."""
+    return "_".join(value.split()) or EMPTY_FIELD
 
 
 def sentence_cell(value: str) -> str:

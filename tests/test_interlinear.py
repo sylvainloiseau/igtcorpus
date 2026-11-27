@@ -68,3 +68,18 @@ def test_parse_setting():
 def test_invalid_align():
     with pytest.raises(ValueError):
         build_block(view(), FieldMapping.flex("tww", "en"), align="char")
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [("n  (o)", "n_(o)"), (" to clean\t", "to_clean"), ("", "_"), ("  ", "_"), ("a|b", "a|b")],
+)
+def test_cell_whitespace(value, expected):
+    from igtcorpus.interlinear import cell
+
+    assert cell(value) == expected
+
+
+def test_sentence_lines_keep_spaces():
+    block = build_block(view(gls_en="I  shot\nthe pig."), FieldMapping.flex("tww", "en"))
+    assert cells(block, "t") == ["I shot the pig."]
