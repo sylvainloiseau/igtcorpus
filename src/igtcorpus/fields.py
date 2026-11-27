@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 import re
 from collections import Counter
-from collections.abc import Iterator, Sequence
+from collections.abc import Collection, Iterator, Sequence
 from dataclasses import dataclass, field
 
 from igtcorpus.corpusobj import (
@@ -61,6 +61,10 @@ class FieldMapping:
     """Homonym number, appended to the lemma as ``lemma_N``."""
     morph_pos_field: str | None = "pos"
     morph_gloss_field: str | None = "gls"
+    word_gloss_field: str | None = "gls"
+    """Gloss of the whole word (FLEx word ``gls``)."""
+    word_pos_field: str | None = "pos"
+    """Part of speech of the whole word (FLEx word ``pos``)."""
     morph_extra_fields: Sequence[tuple[str, str]] = field(default_factory=tuple)
     """``(name, property)`` pairs copied to the MISC column (CoNLL-U)."""
 
@@ -69,7 +73,8 @@ class FieldMapping:
         """Mapping for FLEx EMELD exports.
 
         :param olang: object language code (e.g. ``"tww"``): form ``txt``, lemma ``cf``, homonym ``hn``.
-        :param mlang: meta-language code (e.g. ``"en"``): translation and gloss ``gls``, POS ``msa``.
+        :param mlang: meta-language code (e.g. ``"en"``): translation and gloss ``gls``, POS ``msa``
+            (morphs) and ``pos`` (words).
         """
         return cls(
             text_id_field=make_key("title-abbreviation", mlang),
@@ -83,14 +88,16 @@ class FieldMapping:
             homonym_field=make_key("hn", olang),
             morph_pos_field=make_key("msa", mlang),
             morph_gloss_field=make_key("gls", mlang),
+            word_gloss_field=make_key("gls", mlang),
+            word_pos_field=make_key("pos", mlang),
             morph_extra_fields=(("Gloss", make_key("gls", mlang)),),
         )
 
     @classmethod
     def elan(cls) -> FieldMapping:
         """Mapping for corpora read by :class:`~igtcorpus.elan.ElanCorpoAfr`: forms ``txt``,
-        glosses ``gls``, sentence id ``id``, translation ``ft``; no lemma, part of speech
-        or punctuation."""
+        glosses ``gls``, sentence id ``id``, translation ``ft``; no lemma, part of speech,
+        word gloss or punctuation."""
         return cls(
             text_id_field="id",
             sentence_id_field="id",
@@ -102,6 +109,8 @@ class FieldMapping:
             homonym_field=None,
             morph_pos_field=None,
             morph_gloss_field="gls",
+            word_gloss_field=None,
+            word_pos_field=None,
             morph_extra_fields=(("Gloss", "gls"),),
         )
 
@@ -256,6 +265,8 @@ _CHECKED_FIELDS: tuple[tuple[str, type[LingUnit], bool], ...] = (
     ("sentence_ft_field", Sentence, True),
     ("word_txt_field", Word, False),
     ("word_punct_field", Word, False),
+    ("word_gloss_field", Word, True),
+    ("word_pos_field", Word, True),
     ("morph_txt_field", Morph, True),
     ("morph_lemma_field", Morph, True),
     ("homonym_field", Morph, False),
@@ -282,19 +293,26 @@ class FieldProblem:
         return msg
 
 
-def check_fields(corpus: Corpus, fields: FieldMapping) -> list[FieldProblem]:
+def check_fields(
+    corpus: Corpus, fields: FieldMapping, attributes: Collection[str] | None = None
+) -> list[FieldProblem]:
     """Properties of a field mapping that no unit of the corpus has.
 
     Each problem lists the properties of the same type in other languages (``gls_en``,
     ``gls_tpi`` for ``gls``), which usually means that the object or meta-language is
     wrong or missing. Optional fields (ids, titles, homonyms, punctuation…) are only
     reported when such properties exist.
+
+    :param attributes: the :class:`FieldMapping` attributes to check, e.g. those of the
+        lines being written (default: all of them).
     """
     keys: dict[type[LingUnit], Counter[str]] = {}
     for level in {lvl for _, lvl, _ in _CHECKED_FIELDS}:
         keys[level] = Counter(k for u in corpus.iter_units(level) for k in u.properties)
     problems = []
     for attr, level, required in _CHECKED_FIELDS:
+        if attributes is not None and attr not in attributes:
+            continue
         key = getattr(fields, attr)
         if key is None or keys[level][key]:
             continue

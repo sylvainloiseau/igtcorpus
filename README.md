@@ -131,15 +131,17 @@ fenced div of class `igt` per sentence, whose attributes hold the sentence metad
 | `o` | unsegmented sentence |
 | `a:w` | word forms |
 | `a:m` | morph forms |
-| `c:m` | lemmas |
-| `s:m` | parts of speech |
-| `g:m` | glosses |
+| `l:m` | lemmas |
+| `n:m` | homonym numbers of the lemmas |
+| `c:m` | lemmas with their homonym number (`a_2`) |
+| `s:w`, `s:m` | parts of speech of the words, of the morphs |
+| `g:w`, `g:m` | glosses of the words, of the morphs |
 | `t` | translation |
 
-Any item can be followed by `@lang`, for example `g:m@tpi`, to give the same line in another
+The default is `o,a:w,a:m,l:m,g:m,t`. Any item can be followed by `@lang`, for example `g:m@tpi`, to give the same line in another
 language.
 
-* `--setting` chooses the lines and their order.
+* `--setting` chooses the lines and their order, e.g. `--setting a:w,g:w,a:m,l:m,n:m,s:m,g:m,t`.
 * `--no-fields-header` leaves out the record of the property each line comes from.
 
 The files can be corrected by hand and read back with `-f igtmarkdown`. Use `--align morph` for
@@ -155,7 +157,7 @@ $ pandoc outdir/2014T1.igt.md --lua-filter "$(python -m igtcorpus.pandoc)" -s -o
 ```markdown
 ---
 format: igtmarkdown
-version: "0.1"
+version: "0.2"
 doc_id: "T1"
 doc_title: "The pig"
 align: morph
@@ -164,11 +166,10 @@ fields:
   …
 ---
 
-::: {#T1__1 .igt origin_s_id="1.1" paragraph="1" morphs="1 2" setting="a:w,a:m,c:m,s:m,g:m,t"}
+::: {#T1__1 .igt origin_s_id="1.1" paragraph="1" morphs="1 2" setting="a:w,a:m,l:m,g:m,t"}
 a mami-mo
 a mami -mo
-a_2 mami -mo
-pers n n:cl
+a mami -mo
 1SG pig a|b
 I shot the pig.
 :::

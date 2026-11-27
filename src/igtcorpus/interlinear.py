@@ -9,8 +9,12 @@ Line codes (see :data:`LINE_SPECS`)::
     a:w   transcription, word forms (punctuation for punctuation words)
     a:m   transcription, morph forms
     c:m   canonical forms (lemma, with ``_homonym``)
-    s:m   parts of speech
-    g:m   glosses
+    l:m   lemmas
+    n:m   homonym numbers
+    s:w   parts of speech of the words
+    s:m   parts of speech of the morphs
+    g:w   glosses of the words
+    g:m   glosses of the morphs
     t     free translation (only when the sentence has one)
 
 The unit (``:w`` / ``:m``) tells what a line annotates. How a ``:m`` line is split into
@@ -75,12 +79,37 @@ LINE_SPECS: dict[str, LineSpec] = {
         LineSpec("a", "w"),
         LineSpec("a", "m"),
         LineSpec("c", "m"),
+        LineSpec("l", "m"),
+        LineSpec("n", "m"),
+        LineSpec("s", "w"),
         LineSpec("s", "m"),
+        LineSpec("g", "w"),
         LineSpec("g", "m"),
         LineSpec("t"),
     )
 }
 """All the line kinds (without language), keyed by setting item, in canonical order."""
+
+LINE_FIELDS: dict[str, tuple[str, ...]] = {
+    "o": ("sentence_text_field",),
+    "a:w": ("word_txt_field", "word_punct_field", "morph_txt_field"),
+    "a:m": ("morph_txt_field",),
+    "c:m": ("morph_lemma_field", "homonym_field"),
+    "l:m": ("morph_lemma_field",),
+    "n:m": ("homonym_field",),
+    "s:w": ("word_pos_field",),
+    "s:m": ("morph_pos_field",),
+    "g:w": ("word_gloss_field",),
+    "g:m": ("morph_gloss_field",),
+    "t": ("sentence_ft_field",),
+}
+"""The :class:`FieldMapping` attributes each line kind reads."""
+
+DEFAULT_SETTING = "o,a:w,a:m,l:m,g:m,t"
+"""Default lines of an igtmarkdown block."""
+
+PLAIN_SETTING = "o,a:w,a:m,c:m,s:m,g:m,t"
+"""Lines of the plain-text format."""
 
 _ITEM = re.compile(r"^(?P<base>[a-z](?::[wm])?)(?:@(?P<lang>[^,@\s]+))?$")
 
@@ -115,6 +144,10 @@ def parse_setting(setting: str) -> tuple[LineSpec, ...]:
     return tuple(s for s in specs if s is not None)
 
 
+DEFAULT_SPECS = parse_setting(DEFAULT_SETTING)
+PLAIN_SPECS = parse_setting(PLAIN_SETTING)
+
+
 def _with_lang(key: str | None, lang: str | None) -> str | None:
     if key is None or not lang:
         return key
@@ -132,11 +165,24 @@ def field_for(spec: LineSpec, fields: FieldMapping) -> str | None:
         "a:w": fields.word_txt_field or fields.morph_txt_field,
         "a:m": fields.morph_txt_field,
         "c:m": fields.morph_lemma_field,
+        "l:m": fields.morph_lemma_field,
+        "n:m": fields.homonym_field,
+        "s:w": fields.word_pos_field,
         "s:m": fields.morph_pos_field,
+        "g:w": fields.word_gloss_field,
         "g:m": fields.morph_gloss_field,
         "t": fields.sentence_ft_field,
     }
     return _with_lang(base[spec.base], spec.lang)
+
+
+def fields_used(specs: Sequence[LineSpec]) -> set[str]:
+    """The :class:`FieldMapping` attributes read to write these lines, with the text and
+    sentence ids and titles."""
+    used = {"text_id_field", "text_name_field", "sentence_id_field"}
+    for spec in specs:
+        used.update(LINE_FIELDS[spec.base])
+    return used
 
 
 def homonym_field_for(spec: LineSpec, fields: FieldMapping) -> str | None:
@@ -201,8 +247,12 @@ def lemma_with_homonym(props: Properties, lemma_field: str | None, hn_field: str
     return f"{lemma}_{homonym}" if lemma and homonym else lemma
 
 
-_MORPH_JOINER = {"a:m": "", "c:m": "", "s:m": "-", "g:m": "-"}
+_MORPH_JOINER = {"a:m": "", "c:m": "", "l:m": "", "n:m": "-", "s:m": "-", "g:m": "-"}
 """How the morph values of a word are joined in a word-aligned cell."""
+
+_PLACEHOLDER_JOINED = {"n:m", "s:m", "g:m"}
+"""Lines whose missing morph values are written ``_`` in a word-aligned cell (``pig-_``,
+``2-_``), so that each value keeps the place of its morph."""
 
 
 def _morph_getter(spec: LineSpec, fields: FieldMapping) -> Callable[[Morph], str]:
@@ -216,9 +266,12 @@ def _morph_getter(spec: LineSpec, fields: FieldMapping) -> Callable[[Morph], str
 
 
 def _word_cell(word: Word, spec: LineSpec, fields: FieldMapping) -> str:
+    key = field_for(spec, fields)
+    if spec.base != "a:w":
+        # word gloss or POS: the word's own value, never the values of its morphs
+        return get_prop(word.properties, key)
     if not spec.lang:
         return word_form(word, fields)
-    key = field_for(spec, fields)
     own = get_prop(word.properties, key)
     return own or "".join(get_prop(m.properties, key) for m in word.get(Morph))
 
@@ -231,7 +284,7 @@ def build_block(
 ) -> IgtBlock:
     """The metadata and lines of a sentence.
 
-    :param specs: the lines to build, in order (default: all of :data:`LINE_SPECS`).
+    :param specs: the lines to build, in order (default: those of :data:`PLAIN_SETTING`).
         Sentence-level lines (``o``, ``t``) are left out when the sentence has no value.
     """
     if align not in ("word", "morph"):
@@ -243,7 +296,7 @@ def build_block(
     metadata += [(k, get_prop(props, k, EMPTY_FIELD)) for k in fields.sentence_extra_fields]
 
     lines: list[IgtLine] = []
-    for spec in LINE_SPECS.values() if specs is None else specs:
+    for spec in PLAIN_SPECS if specs is None else specs:
         if spec.sentence_level:
             value = sentence_text(get_prop(props, field_for(spec, fields)))
             if value:
@@ -259,7 +312,11 @@ def build_block(
                 cells = []
                 for w in words:
                     values = [getter(m) for m in w.get(Morph)]
-                    # no value at all: "_", not "-" or "----" (empty values joined)
-                    cells.append(joiner.join(values) if any(values) else "")
+                    if not any(values):
+                        cells.append("")  # "_", not "-" or "----" (empty values joined)
+                        continue
+                    if spec.base in _PLACEHOLDER_JOINED:
+                        values = [v or EMPTY_FIELD for v in values]  # "2-_", not "2-"
+                    cells.append(joiner.join(values))
             lines.append(IgtLine(spec, [cell(c) for c in cells]))
     return IgtBlock(view, metadata, lines)

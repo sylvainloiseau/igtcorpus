@@ -1,4 +1,4 @@
-# igtmarkdown format, version 0.1
+# igtmarkdown format, version 0.2
 
 igtmarkdown stores interlinear glossed text in [pandoc Markdown](https://pandoc.org/MANUAL.html#pandocs-markdown).
 Each file holds one text: a YAML metadata block, then one fenced div per sentence. A file can be:
@@ -17,7 +17,7 @@ Each file holds one text: a YAML metadata block, then one fenced div per sentenc
 ```markdown
 ---
 format: igtmarkdown
-version: "0.1"
+version: "0.2"
 doc_id: "T1"
 doc_title: "The pig"
 align: morph
@@ -27,18 +27,21 @@ fields:
   origin_s_id: "segnum_en"
   "a:w": "txt_tww"
   punct: "punct_tww"
+  "g:w": "gls_en"
   "a:m": "txt_tww"
-  "c:m": "cf_tww"
-  homonym: "hn_tww"
+  "l:m": "cf_tww"
+  "n:m": "hn_tww"
   "s:m": "msa_en"
   "g:m": "gls_en"
   t: "gls_en"
 ---
 
-::: {#T1__1 .igt origin_s_id="1.1" paragraph="1" morphs="1 2 0" setting="a:w,a:m,c:m,s:m,g:m,t"}
+::: {#T1__1 .igt origin_s_id="1.1" paragraph="1" morphs="1 2 0" setting="a:w,g:w,a:m,l:m,n:m,s:m,g:m,t"}
 a mami-mo .
+I the_pig _
 a mami -mo
-a_2 mami -mo
+a mami -mo
+2 _ _
 pers n n:cl
 1SG pig a|b
 I shot the pig.
@@ -68,7 +71,7 @@ attributes   := "{" "#" sent-id " .igt" (" " key "=" quoted-value)* "}"
 | Key | Value |
 |---|---|
 | `format` | `igtmarkdown` |
-| `version` | `"0.1"`; incompatible changes increase the major number |
+| `version` | `"0.2"`; incompatible changes increase the major number. 0.2 added the `g:w`, `s:w`, `l:m` and `n:m` lines; 0.1 files are read unchanged |
 | `doc_id` | text identifier (also the file name) |
 | `doc_title` | text title, `""` if unknown |
 | `align` | `word` or `morph`: how the lines annotating morphs are split into cells |
@@ -90,7 +93,7 @@ gives back the original property names, for example `gls_en` rather than `gls`:
 | `doc_id`, `doc_title` | the text |
 | `origin_s_id` | the sentence (its original id) |
 | a setting item (`"a:w"`, `"g:m"`, `"g:m@tpi"`, `t`…) | the values of that line |
-| `homonym`, `homonym@lang` | the homonym number written after the lemmas of `c:m` (`c:m@lang`) |
+| `homonym`, `homonym@lang` | the homonym number written after the lemmas of `c:m` (`c:m@lang`); `n:m` has its own key |
 | `punct` | punctuation "words", written in the `a:w` line |
 
 The writer adds it by default; `--no-fields-header` (or `fields_header=False`) leaves it out.
@@ -135,19 +138,34 @@ Each block is a pandoc fenced div. Its opening fence holds the sentence metadata
 | `o` | unsegmented (orthographic) sentence | one, spaces kept |
 | `a:w` | transcription: word forms (or the punctuation of punctuation words) | one per word |
 | `a:m` | transcription: morph forms | depends on `align` |
-| `c:m` | canonical forms: lemmas, `_N` for homonym number N | depends on `align` |
-| `s:m` | parts of speech | depends on `align` |
-| `g:m` | glosses | depends on `align` |
+| `l:m` | lemmas (canonical forms) | depends on `align` |
+| `n:m` | homonym numbers of the lemmas | depends on `align` |
+| `c:m` | lemmas followed by `_N` for homonym number N (`a_2`): `l:m` and `n:m` in one line | depends on `align` |
+| `s:w` | parts of speech of the words | one per word |
+| `s:m` | parts of speech of the morphs | depends on `align` |
+| `g:w` | glosses of the words | one per word |
+| `g:m` | glosses of the morphs | depends on `align` |
 | `t` | free translation | one, spaces kept |
+
+The writer's default setting is `o,a:w,a:m,l:m,g:m,t`. It has no part of speech and no homonym
+line: add `s:m` and `n:m` (`--setting o,a:w,a:m,l:m,n:m,s:m,g:m,t`) for files meant to be read
+back without loss. Other combinations (`l:w`, `n:w`, `c:w`) are not defined.
 
 The part after `:` is the unit the line annotates: `w` for words, `m` for morphs. `o` and `t`
 annotate the whole sentence. Alignment of the `:m` lines:
 
 - `align: word`: one cell per word, holding the values of its morphs, which can then be aligned
   with `a:w`. Forms and lemmas are concatenated (`mami-mo`, the morph forms carry their own
-  boundary markers). Parts of speech and glosses are joined with `-` (`pig-a|b`).
+  boundary markers). Parts of speech, glosses and homonym numbers are joined with `-`
+  (`pig-a|b`). In these lines, a morph without a value is written `_`, so that each value
+  keeps the place of its morph: `pig-_`, `2-_`, not `pig-`, `2-`. A word none of whose morphs
+  has a value is `_`.
 - `align: morph`: one cell per morph (`mami -mo`, `pig a|b`). A word without morphs, such as a
   punctuation word, has no cell. `morphs` tells which cells belong to which word.
+
+The `:w` lines are not affected by `align`. `g:w` and `s:w` hold the word's own gloss and part
+of speech (FLEx word `gls` and `pos`), `_` when it has none: they are never built from the
+values of the morphs (that is `g:m` with `align: word`).
 
 ### Languages: `@lang`
 
@@ -207,10 +225,12 @@ file, one text each, in name order.
 - With `align: word`, the morphs of a word cannot be told apart. Each word gets a single morph
   holding the cell values, and the reader logs a warning. A word whose morph cells are all `_`
   gets no morph.
+- `g:w` and `s:w` cells are read into word properties.
 - In an `a:w` cell, a word without morphs whose value is only punctuation is read into the
   `punct` property. Any other value goes into the `a:w` property.
 - A `_` cell gives no property. In `c:m` cells (with `align: morph`), a final `_N` is read as the
-  homonym number.
+  homonym number. When a block has both `c:m` and `l:m` or `n:m`, the values of `l:m` and `n:m`
+  win.
 - Readers ignore setting items they do not know. Their lines are skipped, so later versions can
   add lines.
 - Blank lines inside a block are skipped.
@@ -235,8 +255,9 @@ identifier and attributes, with a numbered example:
 1. the number and the unsegmented sentence (`o`), in italics;
 2. the word and morph lines as a table (class `igt-lines`), one column per cell:
    - with `align: morph`, each word spans its morphs;
-   - word forms, morph forms and lemmas are in italics, and homonym numbers are subscripts;
-   - glosses in capitals (`1SG`, `PST`) are set in small capitals;
+   - word forms, morph forms and lemmas (`a`, `l`, `c`) are in italics, and the homonym
+     numbers of `c:m` are subscripts;
+   - glosses in capitals (`1SG`, `PST`, in `g:w` and `g:m`) are set in small capitals;
    - `_` written for a space is shown as a space;
    - long sentences are cut into several tables;
 3. the translations (`t`, `t@lang`) between quotes, with the language in brackets.

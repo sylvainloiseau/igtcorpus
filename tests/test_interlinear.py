@@ -58,9 +58,9 @@ def test_select_keeps_requested_order():
 
 
 def test_parse_setting():
-    assert parse_setting("o,a:w,a:m,c:m,s:m,g:m,t") == tuple(LINE_SPECS.values())
+    assert parse_setting("o,a:w,a:m,c:m,l:m,n:m,s:w,s:m,g:w,g:m,t") == tuple(LINE_SPECS.values())
     assert [s.setting for s in parse_setting(" a:m , g:m,t ")] == ["a:m", "g:m", "t"]
-    for bad in ["x", "a", "g:w", "a:m,a:m", ""]:
+    for bad in ["x", "a", "l:w", "n:w", "c:w", "a:m,a:m", ""]:
         with pytest.raises(ValueError):
             parse_setting(bad)
 
@@ -127,4 +127,60 @@ def test_word_aligned_cell_without_values_is_empty():
     del m.properties["gls_en"]
     block = build_block(v, FieldMapping.flex("tww", "en"))
     assert cells(block, "s:m") == ["_", "_"]
-    assert cells(block, "g:m") == ["1SG", "pig-"]  # partly empty: kept as is
+    assert cells(block, "g:m") == ["1SG", "pig-_"]  # partly empty: one place per morph
+
+
+def word_level_view():
+    v = view()
+    first, second = v.sentence.get(Word)
+    first.properties.update({"gls_en": "I", "pos_en": "pro"})
+    second.properties.update({"gls_en": "the pig", "pos_en": "n"})
+    return v
+
+
+@pytest.mark.parametrize("align", ["word", "morph"])
+def test_word_gloss_and_pos_lines(align):
+    specs = parse_setting("a:w,s:w,g:w,g:m")
+    block = build_block(word_level_view(), FieldMapping.flex("tww", "en"), align, specs)
+    assert cells(block, "g:w") == ["I", "the_pig"]  # one cell per word, whatever align
+    assert cells(block, "s:w") == ["pro", "n"]
+    assert cells(block, "g:m") == (["1SG", "pig-a|b"] if align == "word" else ["1SG", "pig", "a|b"])
+
+
+def test_word_gloss_does_not_fall_back_on_morphs():
+    block = build_block(view(), FieldMapping.flex("tww", "en"), specs=parse_setting("g:w,s:w"))
+    assert cells(block, "g:w") == ["_", "_"]
+    assert cells(block, "s:w") == ["_", "_"]
+
+
+def test_lemma_and_homonym_lines():
+    fields = FieldMapping.flex("tww", "en")
+    specs = parse_setting("c:m,l:m,n:m")
+    block = build_block(view(), fields, "morph", specs)
+    assert cells(block, "c:m") == ["a_2", "mami", "-mo"]
+    assert cells(block, "l:m") == ["a", "mami", "-mo"]
+    assert cells(block, "n:m") == ["2", "_", "_"]
+    block = build_block(view(), fields, "word", specs)
+    assert cells(block, "l:m") == ["a", "mami-mo"]
+    assert cells(block, "n:m") == ["2", "_"]
+
+
+def test_word_aligned_homonyms_keep_one_place_per_morph():
+    v = view()
+    mami, mo = v.sentence.get(Word)[1].get(Morph)
+    mami.properties["hn_tww"] = "2"
+    block = build_block(v, FieldMapping.flex("tww", "en"), specs=parse_setting("n:m,g:m"))
+    assert cells(block, "n:m") == ["2", "2-_"]
+    mami.properties.pop("hn_tww")
+    mo.properties["hn_tww"] = "3"
+    block = build_block(v, FieldMapping.flex("tww", "en"), specs=parse_setting("n:m"))
+    assert cells(block, "n:m") == ["2", "_-3"]
+
+
+def test_default_settings():
+    from igtcorpus.interlinear import DEFAULT_SETTING, PLAIN_SETTING, fields_used
+
+    assert DEFAULT_SETTING == "o,a:w,a:m,l:m,g:m,t"
+    assert PLAIN_SETTING == "o,a:w,a:m,c:m,s:m,g:m,t"
+    used = fields_used(parse_setting("a:w,g:w"))
+    assert "word_gloss_field" in used and "morph_pos_field" not in used

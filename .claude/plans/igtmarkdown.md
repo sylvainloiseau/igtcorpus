@@ -333,3 +333,12 @@ class IgtMarkdown:
 - **Several languages per code**: `g:m@tpi`, `t@tpi`, using the reserved syntax from §3.3.
 - **Rendering**: a Pandoc/Quarto Lua filter, or a small HTML renderer, that turns the blocks into
   aligned interlinear tables. A fenced-div syntax fits this well.
+
+## Status (fourth round, format 0.2)
+
+Done: word-level lines `g:w` / `s:w` (`FieldMapping.word_gloss_field` / `word_pos_field`,
+FLEx word `gls_<m>` / `pos_<m>`, never built from the morphs), separate lemma and homonym
+lines `l:m` / `n:m` (`c:m` kept), default setting `o,a:w,a:m,l:m,g:m,t`
+(`interlinear.DEFAULT_SETTING`; plain text keeps `PLAIN_SETTING`). The reader lets `l:m`/`n:m`
+win over `c:m`. `check_fields` only checks the fields of the lines written
+(`interlinear.fields_used`). Not defined: `l:w`, `n:w`, `c:w`.

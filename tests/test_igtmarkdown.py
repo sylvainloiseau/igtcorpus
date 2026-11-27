@@ -24,6 +24,7 @@ from igtcorpus.pandoc import FILTER
 from .test_conll import corpus
 
 FLEX = FieldMapping.flex("tww", "en")
+ALL_LINES = "o,a:w,a:m,c:m,s:m,g:m,t"
 
 
 def parse(path):
@@ -73,7 +74,7 @@ def test_write_tiny(tmp_path):
     front, [(meta, lines)] = parse(f)
     assert {k: front[k] for k in ("format", "version", "doc_id", "doc_title", "align")} == {
         "format": "igtmarkdown",
-        "version": "0.1",
+        "version": "0.2",
         "doc_id": "T1",
         "doc_title": "",
         "align": "word",
@@ -82,13 +83,12 @@ def test_write_tiny(tmp_path):
         "sent_id": "T1__1",
         "origin_s_id": "1.1",
         "paragraph": "1",
-        "setting": "a:w,a:m,c:m,s:m,g:m,t",
+        "setting": "a:w,a:m,l:m,g:m,t",
     }
     assert lines == [
         "a mami-mo",
         "a mami-mo",
-        "a_2 mami-mo",
-        "pers n-n:cl",
+        "a mami-mo",  # l:m: lemmas without homonym number
         "1SG pig-a|b",
         "I shot the pig.",
     ]
@@ -118,7 +118,7 @@ def test_morph_aligned(tmp_path):
     front, [(meta, lines)] = parse(f)
     assert front["align"] == "morph"
     assert meta["morphs"] == "1 2"
-    assert meta["setting"] == "a:w,a:m,c:m,s:m,g:m,t"
+    assert meta["setting"] == "a:w,a:m,l:m,g:m,t"
     assert lines[1] == "a mami -mo"
 
 
@@ -139,7 +139,7 @@ def test_unsegmented_line(tmp_path):
     fields.sentence_text_field = "txt_tww"
     [f] = IgtMarkdown.write(c, tmp_path, fields=fields)
     _, [(meta, lines)] = parse(f)
-    assert meta["setting"] == "o,a:w,a:m,c:m,s:m,g:m,t"
+    assert meta["setting"] == "o,a:w,a:m,l:m,g:m,t"
     assert lines[0] == "A mamimo!"
 
 
@@ -237,8 +237,8 @@ def test_no_translation(tmp_path):
     del next(c.iter_units(Sentence)).properties["gls_en"]
     [f] = IgtMarkdown.write(c, tmp_path, fields=FLEX)
     _, [(meta, lines)] = parse(f)
-    assert meta["setting"] == "a:w,a:m,c:m,s:m,g:m"
-    assert len(lines) == 5
+    assert meta["setting"] == "a:w,a:m,l:m,g:m"
+    assert len(lines) == 4
 
 
 def test_flex_file(flex_file, tmp_path):
@@ -250,7 +250,7 @@ def test_flex_file(flex_file, tmp_path):
     for meta, lines in blocks:
         assert len(meta["setting"].split(",")) == len(lines)
         n_words = len(lines[0].split(" "))
-        assert all(len(line.split(" ")) == n_words for line in lines[1:5])  # aligned cells
+        assert all(len(line.split(" ")) == n_words for line in lines[1:4])  # aligned cells
     # 31 of the 32 phrases have an English translation
     assert sum(meta["setting"].endswith(",t") for meta, _ in blocks) == 31
     assert "," in blocks[0][1][0].split(" ")  # punctuation
@@ -323,7 +323,7 @@ def props_of(c, level):
 
 def test_round_trip_morph_aligned_is_exact(tmp_path):
     original = two_paragraphs()
-    [f] = IgtMarkdown.write(original, tmp_path, fields=FLEX, align="morph")
+    [f] = IgtMarkdown.write(original, tmp_path, fields=FLEX, align="morph", setting=ALL_LINES)
     back = IgtMarkdown.read(f)
     [text] = back.get(Text)
     assert text.properties == {"title-abbreviation_en": "T1"}
@@ -723,8 +723,8 @@ def test_empty_sentence_lines_are_omitted(tmp_path, value):
     fields.sentence_text_field = "txt_tww"
     [f] = IgtMarkdown.write(c, tmp_path, fields=fields, align="morph")
     _, [(meta, lines)] = parse(f)
-    assert meta["setting"] == "a:w,a:m,c:m,s:m,g:m"  # no o, no t line
-    assert len(lines) == 5
+    assert meta["setting"] == "a:w,a:m,l:m,g:m"  # no o, no t line
+    assert len(lines) == 4
 
 
 @pytest.mark.parametrize("line", ["_", "\\_", "_ _ _", "  _  _  ", "\\_ _ \\_"])
@@ -766,3 +766,66 @@ def test_pandoc_filter_empty_sentence_lines(tmp_path):
     ).stdout
     assert "_" not in out
     assert out.count("‘") == 1 and "[tpi] ‘Mi go.’" in out
+
+
+WORD_LINES = "a:w,a:m,l:m,n:m,s:w,s:m,g:w,g:m,t"
+
+
+def with_word_annotations():
+    c = two_paragraphs()
+    first, second, *_ = c.iter_units(Word)
+    first.properties.update({"gls_en": "I", "pos_en": "pro"})
+    second.properties.update({"gls_en": "the pig", "pos_en": "n"})
+    return c
+
+
+def test_word_lines_round_trip(tmp_path):
+    original = with_word_annotations()
+    [f] = IgtMarkdown.write(original, tmp_path, fields=FLEX, align="morph", setting=WORD_LINES)
+    front, [(meta, lines), _] = parse(f)
+    assert meta["setting"] == WORD_LINES
+    assert lines[2:7] == ["a mami -mo", "2 _ _", "pro n", "pers n n:cl", "I the_pig"]
+    assert {k: front["fields"][k] for k in ("l:m", "n:m", "s:w", "g:w")} == {
+        "l:m": "cf_tww",
+        "n:m": "hn_tww",
+        "s:w": "pos_en",
+        "g:w": "gls_en",
+    }
+    back = IgtMarkdown.read(f)
+    assert props_of(back, Morph) == props_of(original, Morph)
+    words = props_of(back, Word)
+    assert words[0] == {"txt_tww": "a", "gls_en": "I", "pos_en": "pro"}
+    assert words[1] == {"txt_tww": "mami-mo", "gls_en": "the_pig", "pos_en": "n"}
+    assert words[3] == {"punct_tww": "."}
+
+
+def test_separate_lemma_lines_win_over_c_m(tmp_path):
+    f = tmp_path / "x.igt.md"
+    f.write_text(
+        "---\nformat: igtmarkdown\nalign: morph\n---\n\n"
+        '::: {#x .igt morphs="1" setting="l:m,c:m,n:m"}\nb\na_2\n3\n:::\n',
+        encoding="utf-8",
+    )
+    [m] = props_of(IgtMarkdown.read(f), Morph)
+    assert m == {"lemma": "b"}  # default mapping: no homonym field, n:m has no property
+    fields = FieldMapping(homonym_field="hn")
+    [m] = props_of(IgtMarkdown.read(f, fields), Morph)
+    assert m == {"lemma": "b", "hn": "3"}
+
+
+@needs_pandoc
+def test_pandoc_filter_word_lines(tmp_path):
+    [f] = IgtMarkdown.write(
+        with_word_annotations(), tmp_path, fields=FLEX, align="morph", setting=WORD_LINES
+    )
+    html = subprocess.run(
+        ["pandoc", str(f), "--lua-filter", str(FILTER), "-t", "html"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    assert "<em>mami</em>" in html  # l:m in italics
+    assert "the pig" in html  # g:w, the _ written for a space shown as a space
+    assert 'colspan="2"' in html  # word lines span the morphs of the word
+    for (_, ours), (_, theirs) in zip(parse(f)[1], pandoc_lines(f), strict=True):
+        assert ours[:-1] == theirs[:-1]

@@ -21,7 +21,8 @@
 - Plain text: punctuation words (FLEx `<item type="punct">`) are written in the `-W` line
   instead of `_` (`FieldMapping.word_punct_field`); the CoNLL-U `# text` comment includes them too.
 - Plain text, igtmarkdown: a word-aligned cell whose morphs all lack the value is `_`, not
-  the joiners alone (`-`, `----`).
+  the joiners alone (`-`, `----`). In the POS, gloss and homonym lines, a morph lacking the
+  value is written `_` inside the cell (`pig-_`, `_-v`), so each value keeps its place.
 - Plain text: an empty or blank translation is written `-T: _`, and translations are written
   with single spaces, without leading spaces.
 - Plain text: whitespace inside a cell (e.g. the FLEx part of speech `n  (o)`, a gloss
@@ -63,6 +64,10 @@
   - a writer, sharing its lines with the plain-text writer (`igtcorpus.interlinear`), with
     `--setting` (lines, their order, and `@lang` variants such as `g:m@tpi`) and
     `--[no-]fields-header`;
+  - lines for word glosses and parts of speech (`g:w`, `s:w`, from
+    `FieldMapping.word_gloss_field` / `word_pos_field`, FLEx `gls_<m>` / `pos_<m>`), and
+    lemmas and homonym numbers as separate lines (`l:m`, `n:m`) besides `c:m` (`lemma_N`);
+    the default setting is `o,a:w,a:m,l:m,g:m,t` (format version 0.2);
   - a reader (`IgtMarkdown.read`, `igtc -f igtmarkdown`), taking a file or a directory;
   - the files are pandoc Markdown: each sentence is a fenced div of class `igt`, its metadata
     in pandoc attributes;
@@ -71,5 +76,6 @@
 - CLI: `--sentence-text-field`.
 - CLI: `-l`/`-m` default to the most frequent language of the morph forms and glosses
   (`fields.detect_languages`). Warnings are given for mapped properties that the document
-  lacks, naming the same property in other languages (`fields.check_fields`).
+  lacks, naming the same property in other languages (`fields.check_fields`). Only the
+  properties of the lines written are checked.
 - CLI: per-column field options, `--log-file`, `--word-ranges`, `--pos-column`, `--align`.

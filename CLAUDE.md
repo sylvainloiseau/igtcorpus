@@ -37,9 +37,11 @@ src/igtcorpus/
   emeld_json.py        EmeldJson (json.py is a deprecated alias)
   grewjson.py          GrewJson writer
   fields.py            FieldMapping (+ FieldMapping.flex(olang, mlang)) and helpers shared by text writers
-  interlinear.py       build_block(): metadata + coded lines (o, a:w, a:m, c:m, s:m, g:m, t, each with an
-                       optional @lang) of a sentence, shared by plaintext.py and igtmarkdown.py;
-                       field_for(spec, fields) gives the property of a line; cell() writes whitespace as "_"
+  interlinear.py       build_block(): metadata + coded lines (o, a:w, a:m, c:m, l:m, n:m, s:w, s:m, g:w,
+                       g:m, t, each with an optional @lang) of a sentence, shared by plaintext.py
+                       (PLAIN_SPECS) and igtmarkdown.py (DEFAULT_SETTING = o,a:w,a:m,l:m,g:m,t);
+                       field_for(spec, fields) gives the property of a line, LINE_FIELDS /
+                       fields_used() the FieldMapping attributes; cell() writes whitespace as "_"
   igtmarkdown.py       IgtMarkdown.write/read; blocks are pandoc fenced divs `::: {#id .igt key="v"}`;
                        escape_markdown/unescape_markdown keep IGT lines plain text for pandoc;
                        small parsers for the front matter and pandoc attributes (no PyYAML)
@@ -96,7 +98,7 @@ emeld summary in.xml
 ```
 
 For `conll`, `plain` and `igtmarkdown`, `-l` and `-m` (detected with `fields.detect_languages` when not
-given; `fields.check_fields` reports mapped properties the document lacks) build a `FieldMapping.flex(olang, mlang)`, and each field
+given; `fields.check_fields` reports mapped properties the document lacks, only for the lines written) build a `FieldMapping.flex(olang, mlang)`, and each field
 can be overridden with `--*-field` (see `igtc -h`). CoNLL-U puts the POS in XPOS by default.
 
 ## Conventions

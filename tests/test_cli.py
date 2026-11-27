@@ -118,6 +118,7 @@ def test_languages_detected_when_not_given(data_dir, tmp_path, capsys):
     fragment = data_dir / "flex_fragment.xml"
     out_detected, out_given = tmp_path / "detected", tmp_path / "given"
     common = ["-i", str(fragment), "-f", "emeld", "-t", "igtmd", "--align", "morph"]
+    common += ["--setting", "a:w,a:m,s:m,g:m"]
     assert igtc([*common, "-o", str(out_detected)]) == 0
     assert "Using -l tww -m en, detected from the document" in capsys.readouterr().err
     assert igtc([*common, "-o", str(out_given), "-l", "tww", "-m", "en"]) == 0
@@ -165,3 +166,13 @@ def test_elan_ignores_languages(eaf_file, tmp_path, capsys):
     args = ["-i", str(eaf_file), "-o", str(tmp_path / "o"), "-f", "elan", "-t", "plain"]
     assert igtc([*args, "-l", "bej"]) == 0
     assert "ignored for ELAN input" in capsys.readouterr().err
+
+
+def test_word_lines_and_setting_aware_field_checks(data_dir, tmp_path, capsys):
+    args = ["-i", str(data_dir / "emeld.xml"), "-f", "emeld", "-t", "igtmd"]
+    assert igtc([*args, "-o", str(tmp_path / "a")]) == 0
+    assert "pos" not in capsys.readouterr().err  # no word POS line: not checked
+    assert igtc([*args, "-o", str(tmp_path / "b"), "--setting", "a:w,g:w,g:m"]) == 0
+    assert "'gls' (word gloss)" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        igtc([*args, "-o", str(tmp_path / "c"), "--setting", "a:w,l:w"])

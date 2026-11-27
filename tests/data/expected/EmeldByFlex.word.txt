@@ -115,8 +115,8 @@ G: motor canoe to_fetch _ canoe motor to_fetch to_go--FIN _
 -W: meinami toiso snaaitia nefe antonwe motomo nunuane miowaio .
 -M: meinami toiso snaaitia nefe anton-we moto-mo nu-nua-ne mio-wa-io _
 -L: meinami toiso sinaetia nefe_1 anton-we_1 motor-mo_1 nua-ne_1 mio-_1ia_1-io _
-P: adv n cardnum n n_Npr-n:Any n-n:(Class) -v-v:(Chaining) v:(dir-)-v-v:(Chaining) _
-G: so_that morning five day Anton--M.SG motor--CL4 -to_carry--MED down--to_go--FIN _
+P: adv n cardnum n n_Npr-n:Any n-n:(Class) _-v-v:(Chaining) v:(dir-)-v-v:(Chaining) _
+G: so_that morning five day Anton--M.SG motor--CL4 _-to_carry--MED down--to_go--FIN _
 -T: Then saturday morning(?), Anton went down bringing the canoe.
 
 # sent_id = 2014T1__12

@@ -13,8 +13,9 @@ the `setting` attribute. Pandoc parses the document; this filter replaces each
     file spanning their morphs; long sentences are cut into several tables;
   - the translations (`t`, `t@lang`) between quotes.
 
-Glosses in capitals (`1SG`, `PAST`) are set in small capitals, homonym numbers of
-lemmas (`a_2`) as subscripts, and `_` written for spaces is shown as a space.
+Glosses in capitals (`1SG`, `PAST`, in `g:m` and `g:w`) are set in small capitals,
+forms and lemmas (`a`, `c`, `l`) in italics, homonym numbers of `c:m` lemmas (`a_2`)
+as subscripts, and `_` written for spaces is shown as a space.
 The rest of the document (other text, other divs) is left to pandoc.
 
 Options, as metadata (front matter, or pandoc -M):
@@ -192,6 +193,8 @@ local function cell_inlines(spec, value, cfg)
     return { pandoc.Emph({ pandoc.Str(spaced(value)) }) }
   elseif spec.code == "c" then
     return lemma_inlines(value)
+  elseif spec.code == "l" then
+    return { pandoc.Emph({ pandoc.Str(spaced(value)) }) } -- lemmas alone: no homonym number
   elseif spec.code == "g" then
     return gloss_inlines(value, cfg.smallcaps)
   end

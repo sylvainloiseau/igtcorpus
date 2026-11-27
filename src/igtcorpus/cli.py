@@ -14,6 +14,13 @@ from igtcorpus import formats
 from igtcorpus.corpusobj import Corpus
 from igtcorpus.errors import IgtError
 from igtcorpus.fields import FieldMapping, FieldProblem, check_fields, detect_languages
+from igtcorpus.interlinear import (
+    DEFAULT_SETTING,
+    DEFAULT_SPECS,
+    PLAIN_SPECS,
+    fields_used,
+    parse_setting,
+)
 
 LOGGER = logging.getLogger("igtcorpus")
 
@@ -113,9 +120,19 @@ def _field_mapping(
     return dataclasses.replace(fields, **overrides)
 
 
-def _setting(value: str) -> str:
-    from igtcorpus.interlinear import parse_setting
+def _checked_attributes(args: argparse.Namespace) -> set[str]:
+    """The FieldMapping attributes the output uses: those of the lines written, or for
+    CoNLL-U all of them but the word gloss and POS."""
+    toformat = formats.canonical(args.toformat)
+    if toformat == "igtmarkdown":
+        return fields_used(parse_setting(args.setting) if args.setting else DEFAULT_SPECS)
+    if toformat == "plain":
+        return fields_used(PLAIN_SPECS)
+    unused = {"word_gloss_field", "word_pos_field"}
+    return {f.name for f in dataclasses.fields(FieldMapping) if f.name.endswith("_field")} - unused
 
+
+def _setting(value: str) -> str:
     try:
         parse_setting(value)
     except ValueError as e:
@@ -208,9 +225,10 @@ def igtc_parser() -> argparse.ArgumentParser:
         type=_setting,
         default=None,
         help="igtmarkdown: lines to write and their order, among o (unsegmented sentence), "
-        "a:w, a:m (word, morph forms), c:m (lemmas), s:m (parts of speech), g:m (glosses), "
-        "t (translation), each optionally followed by @lang for the same field in another "
-        "language (g:m@tpi); default: o,a:w,a:m,c:m,s:m,g:m,t",
+        "a:w, a:m (word, morph forms), l:m (lemmas), n:m (homonym numbers), c:m (lemmas "
+        "with their homonym number, lemma_N), s:w, s:m (word, morph parts of speech), "
+        "g:w, g:m (word, morph glosses), t (translation), each optionally followed by @lang "
+        f"for the same field in another language (g:m@tpi); default: {DEFAULT_SETTING}",
     )
     text.add_argument(
         "--fields-header",
@@ -246,7 +264,7 @@ def igtc(argv: Sequence[str] | None = None) -> int:
                 fields = _field_mapping(args)
             else:
                 fields = _field_mapping(args, *_languages(args, corpus))
-            _report_field_problems(check_fields(corpus, fields))
+            _report_field_problems(check_fields(corpus, fields, _checked_attributes(args)))
         formats.write(
             args.toformat,
             corpus,

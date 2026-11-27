@@ -39,7 +39,7 @@ from igtcorpus.fields import (
     iter_texts,
     one_line,
 )
-from igtcorpus.interlinear import Align, build_block
+from igtcorpus.interlinear import PLAIN_SPECS, Align, build_block
 
 PathLike = str | os.PathLike[str]
 
@@ -119,7 +119,7 @@ class PlainText:
     def _write_sentence(
         cls, f: TextIO, s: SentenceView, title: str, fields: FieldMapping, align: Align
     ) -> None:
-        block = build_block(s, fields, align)
+        block = build_block(s, fields, align, PLAIN_SPECS)
         sent_id, origin = block.metadata[:2]
         header = [sent_id, ("doc_id", s.text_id), ("doc_title", title), origin, *block.metadata[2:]]
         for key, value in header:

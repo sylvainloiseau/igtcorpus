@@ -4,7 +4,7 @@ A file starts with a YAML front matter, followed by one fenced block per sentenc
 
     ---
     format: igtmarkdown
-    version: "0.1"
+    version: "0.2"
     doc_id: "T1"
     doc_title: "The pig"
     align: morph
@@ -47,7 +47,7 @@ from igtcorpus.corpusobj import Corpus, Morph, Paragraph, Properties, Sentence, 
 from igtcorpus.errors import InvalidDocumentError
 from igtcorpus.fields import EMPTY_FIELD, FieldMapping, iter_sentences, iter_texts, one_line
 from igtcorpus.interlinear import (
-    LINE_SPECS,
+    DEFAULT_SPECS,
     Align,
     IgtBlock,
     LineSpec,
@@ -64,7 +64,7 @@ LOGGER = logging.getLogger(__name__)
 PathLike = str | os.PathLike[str]
 
 FORMAT_NAME = "igtmarkdown"
-FORMAT_VERSION = "0.1"
+FORMAT_VERSION = "0.2"
 EXTENSION = ".igt.md"
 FENCE = ":::"
 
@@ -342,7 +342,7 @@ class IgtMarkdown:
             for the lines annotating morphs. Use ``"morph"`` for files that will be read
             back: word-aligned cells cannot be split into morphs again.
         :param setting: lines to write and their order, e.g. ``"a:m,g:m,g:m@tpi,t"``
-            (default: ``o,a:w,a:m,c:m,s:m,g:m,t``).
+            (default: :data:`~igtcorpus.interlinear.DEFAULT_SETTING`).
         :param fields_header: record in the front matter the property of each line.
         :raises ValueError: on an invalid ``setting`` or ``align``.
         :return: the files written.
@@ -350,7 +350,7 @@ class IgtMarkdown:
         fields = fields or FieldMapping()
         if align not in ("word", "morph"):
             raise ValueError(f"align must be 'word' or 'morph', not {align!r}")
-        specs = parse_setting(setting) if setting else tuple(LINE_SPECS.values())
+        specs = parse_setting(setting) if setting else DEFAULT_SPECS
         reserved = [k for k in fields.sentence_extra_fields if k in RESERVED_KEYS]
         if reserved:
             LOGGER.warning("Sentence fields %s are reserved by igtmarkdown, skipped", reserved)
@@ -663,6 +663,8 @@ class _BlockReader:
         word_lines: list[tuple[LineSpec, list[str]]],
         morph_lines: list[tuple[LineSpec, list[str]]],
     ) -> list[Word]:
+        # c:m first, so that separate l:m and n:m lines, when present, win
+        morph_lines = sorted(morph_lines, key=lambda line: line[0].base != "c:m")
         words: list[Word] = []
         m_index = 0  # index of the first morph cell of the word (align: morph)
         for w_index, n in enumerate(counts):
@@ -671,7 +673,7 @@ class _BlockReader:
                 value = cells[w_index]
                 if value == EMPTY_FIELD:
                     continue
-                punct = self.prop("punct") if not spec.lang else None
+                punct = self.prop("punct") if spec.setting == "a:w" else None
                 if n == 0 and punct and _is_punctuation(value):
                     w_props[punct] = value
                 else:

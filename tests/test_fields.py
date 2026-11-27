@@ -24,7 +24,8 @@ def test_check_fields_without_languages(flex_file):
 
 def test_check_fields_reports_absent_required_fields(eaf_file):
     problems = check_fields(ElanCorpoAfr.read(eaf_file), FieldMapping.flex())
-    assert {p.key for p in problems} == {"gls", "cf", "msa"}  # ELAN: no lemma, no POS, ft
+    # ELAN: no lemma, no POS, no word gloss, no ft
+    assert {p.key for p in problems} == {"gls", "cf", "msa", "pos"}
     assert all(p.similar == () for p in problems)
 
 
