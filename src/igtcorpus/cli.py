@@ -21,6 +21,7 @@ _FIELD_OPTIONS = {
     "text-id-field": "text_id_field",
     "text-name-field": "text_name_field",
     "sentence-id-field": "sentence_id_field",
+    "sentence-text-field": "sentence_text_field",
     "sentence-ft-field": "sentence_ft_field",
     "word-txt-field": "word_txt_field",
     "morph-txt-field": "morph_txt_field",
@@ -69,6 +70,16 @@ def _field_mapping(args: argparse.Namespace) -> FieldMapping:
     return dataclasses.replace(fields, **overrides)
 
 
+def _setting(value: str) -> str:
+    from igtcorpus.interlinear import parse_setting
+
+    try:
+        parse_setting(value)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e)) from None
+    return value
+
+
 def igtc_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="igtc",
@@ -80,7 +91,7 @@ def igtc_parser() -> argparse.ArgumentParser:
         "--output",
         "-o",
         required=True,
-        help="output file, or output directory for the conll and plain formats "
+        help="output file, or output directory for the conll, plain and igtmarkdown formats "
         "(created if needed; one file per text)",
     )
     parser.add_argument(
@@ -99,7 +110,7 @@ def igtc_parser() -> argparse.ArgumentParser:
     )
 
     text = parser.add_argument_group(
-        "conll and plain options",
+        "conll, plain and igtmarkdown options",
         "Property names default to the FLEx export conventions built from -l and -m "
         "(e.g. txt_<l>, cf_<l>, gls_<m>, msa_<m>); each one can be overridden.",
     )
@@ -128,7 +139,16 @@ def igtc_parser() -> argparse.ArgumentParser:
         "--align",
         choices=["word", "morph"],
         default="word",
-        help="plain: one cell per word or per morph (default: word)",
+        help="plain, igtmarkdown: one cell per word or per morph in the lines annotating "
+        "morphs (default: word)",
+    )
+    text.add_argument(
+        "--setting",
+        type=_setting,
+        default=None,
+        help="igtmarkdown: lines to write and their order, among o (unsegmented sentence), "
+        "a:w, a:m (word, morph forms), c:m (lemmas), s:m (parts of speech), g:m (glosses), "
+        "t (translation); default: o,a:w,a:m,c:m,s:m,g:m,t",
     )
     return parser
 
@@ -153,6 +173,7 @@ def igtc(argv: Sequence[str] | None = None) -> int:
             word_ranges=args.word_ranges,
             pos_column=args.pos_column,
             align=args.align,
+            setting=args.setting,
         )
     except (IgtError, OSError) as e:
         LOGGER.error("%s", e)

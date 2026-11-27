@@ -31,6 +31,7 @@ dev = [
     "pandas-stubs",
     "lxml-stubs",
     "rdflib>=6.1.1",
+    "pyyaml>=6",
 ]
 
 [project.urls]

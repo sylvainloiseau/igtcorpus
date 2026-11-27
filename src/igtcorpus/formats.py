@@ -69,6 +69,19 @@ def _write_plain(corpus: Corpus, path: str, **options: Any) -> None:
     PlainText.write(corpus, path, fields=options.get("fields"), align=options.get("align", "word"))
 
 
+def _write_igtmarkdown(corpus: Corpus, path: str, **options: Any) -> None:
+    from igtcorpus.igtmarkdown import IgtMarkdown
+
+    os.makedirs(path, exist_ok=True)
+    IgtMarkdown.write(
+        corpus,
+        path,
+        fields=options.get("fields"),
+        align=options.get("align", "word"),
+        setting=options.get("setting"),
+    )
+
+
 READERS: dict[str, Reader] = {
     "emeld": _read_emeld,
     "elan": _read_elan,
@@ -81,9 +94,10 @@ WRITERS: dict[str, Writer] = {
     "grewjson": _write_grewjson,
     "conll": _write_conll,
     "plain": _write_plain,
+    "igtmarkdown": _write_igtmarkdown,
 }
 
-DIRECTORY_OUTPUT = {"conll", "plain"}
+DIRECTORY_OUTPUT = {"conll", "plain", "igtmarkdown"}
 """Formats writing one file per text into an output directory."""
 
 
