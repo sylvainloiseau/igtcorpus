@@ -42,6 +42,8 @@ class FieldMapping:
     """Other sentence properties copied to the sentence header."""
     word_txt_field: str | None = None
     """Word form; defaults to :attr:`morph_txt_field`."""
+    word_punct_field: str | None = "punct"
+    """Punctuation "word" (FLEx ``<item type="punct">``), used when a word has no form."""
     morph_txt_field: str = "txt"
     """Morph form. If a morph lacks it, ``txt`` then any ``txt*`` property is tried."""
     morph_lemma_field: str | None = "lemma"
@@ -65,6 +67,7 @@ class FieldMapping:
             sentence_id_field=make_key("segnum", mlang),
             sentence_ft_field=make_key("gls", mlang),
             word_txt_field=make_key("txt", olang),
+            word_punct_field=make_key("punct", olang),
             morph_txt_field=make_key("txt", olang),
             morph_lemma_field=make_key("cf", olang),
             homonym_field=make_key("hn", olang),
@@ -83,6 +86,8 @@ class SentenceView:
     """1-based number of the sentence in its text."""
     origin_id: str
     sentence: Sentence
+    paragraph: int = 1
+    """1-based number of the paragraph of the sentence in its text."""
 
     @property
     def id(self) -> str:
@@ -128,11 +133,15 @@ def _warn_once(key: tuple[str, str | None], msg: str, *args: object) -> None:
 
 
 def word_form(word: Word, fields: FieldMapping) -> str:
-    """Form of a word: its own form property, else its morph forms concatenated."""
+    """Form of a word: its own form property, else its morph forms concatenated,
+    else its punctuation (:attr:`FieldMapping.word_punct_field`)."""
     own = get_prop(word.properties, fields.word_txt_field or fields.morph_txt_field)
     if own:
         return own
-    return "".join(morph_form(m, fields.morph_txt_field) for m in word.get(Morph))
+    morphs = word.get(Morph)
+    if morphs:
+        return "".join(morph_form(m, fields.morph_txt_field) for m in morphs)
+    return get_prop(word.properties, fields.word_punct_field)
 
 
 def morph_lemma(morph: Morph, fields: FieldMapping) -> str:
@@ -164,7 +173,7 @@ def iter_sentences(text_id: str, text: Text, fields: FieldMapping) -> Iterator[S
         for si, sentence in enumerate(paragraph.get(Sentence)):
             number += 1
             origin = get_prop(sentence.properties, fields.sentence_id_field) or f"{pi + 1}/{si + 1}"
-            yield SentenceView(text_id, number, origin, sentence)
+            yield SentenceView(text_id, number, origin, sentence, pi + 1)
 
 
 _UNSAFE = re.compile(r"[^\w.\-]+", re.UNICODE)

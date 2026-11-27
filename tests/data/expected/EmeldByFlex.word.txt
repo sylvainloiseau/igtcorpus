@@ -2,7 +2,7 @@
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 1.1
--W: a kemiahe simile misene _ minapio motone _ minao meteiolune upasema mifaune _ a ofleine ine aniamo _ minao mane ali fauwo _
+-W: a kemiahe simile misene , minapio motone , minao meteiolune upasema mifaune , a ofleine ine aniamo , minao mane ali fauwo .
 -M: a kemiahe simile m-i-se-ne _ minapi-o mo-to-ne _ mi-na-o me-teiolu-ne upase-ma mi-fau-ne _ a oflei-ne i-ne aniamo _ mi-na-o m-a-ne a-li fau-wo _
 -L: a_2 kemiahe_1 simile m-i-se_1-ne_1 _ mi_1napi-o m-tou_1-ne_1 _ mi_1-na_3-o m-teiolu-ne_1 upase-ma_1 m-fao-ne_1 _ a_2 oflei-ne_1 i-ne_1 aniamo _ mi_1-na_3-o m-a_1-ne_1 a_2-li_7 fao-io _
 P: pers n-n v v:(Modality1)-v-v:(Aspect/Modality2)-v:(Chaining) _ n_(o)-n-n:(Class) v:(Modality1)-v-v:(Chaining) _ n_(o)-Noun-n:(Class) v:(Modality1)-v-v:(Chaining) n_(he)-n:Any v:(Modality1)-v-v:(Chaining) _ pers v-v:(Chaining) v-v:(Chaining) v _ n_(o)-Noun-n:(Class) v:(Modality1)-v-v:(Chaining) pers-pro-form v-v:(Chaining) _
@@ -13,7 +13,7 @@ G: 1SG red_pandanus-shoot to_clean ?--to_make--DUR?--MED _ tree-Tree_species--CL
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 1.2
--W: mine a miofaune minao a heitolomu fao moteselaio _
+-W: mine a miofaune minao a heitolomu fao moteselaio .
 -M: mine a mio-fau-ne mi-na-o a heitolomu fao motesela-io _
 -L: meinami a_2 mio-_1fao-ne_1 mi_1-na_3-o a_2 heitolu_1 fao motesele-io _
 P: adv pers v:(dir-)-v-v:(Chaining) n_(o)-Noun-n:(Class) poss n_(mo) v v-v:(Chaining) _
@@ -24,7 +24,7 @@ G: after 1SG down--to_fall_down--MED tree--DEM2orAssDiwai--CL10 1SG.POSS bone to
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 1.3
--W: heitolomu fao moteselanami a tole maane nomu uaflowo o satiwe iale iowaio _ a fali kokualowo _
+-W: heitolomu fao moteselanami a tole maane nomu uaflowo o satiwe iale iowaio " a fali kokualowo ".
 -M: heitolomu fao motesela-nami a to-le maa--ne nomu uaflo-wo o sati-we ia-le io-wa-io _ a fali kokua-lo-wo _
 -L: heitolu_1 fao motesele-nami a_2 to_1-le_1 maa-_2-ne_3 nomu uaflo-io o_3 sati-we_1 ia_2-le_1 iowa-ia_2-io _ a_2 fali kokua-lo_2-io _
 P: n_(mo) v v-v:(Chaining) pers n-n:(Num) Attaches_to_any_category-Noun adv v-v:(Chaining) n n_Npr-n:Any n_(he)-n:(Num) v-v:(Tense)-v:(Chaining) _ pers v adj-v:(Aspect/Modality2)-v:(Chaining) _
@@ -35,7 +35,7 @@ G: bone to_fight to_broke--SEQ 1SG man--PL one---? DEM2:there to_lay--FIN child 
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 2.1
--W: meimo eiso honua to honua nle kopulo alo manami _ manami a maha nuane mefanenine pe mimilo ko opsonoma iaio _
+-W: meimo eiso honua to honua nle kopulo alo manami , manami a maha nuane mefanenine pe mimilo ko opsonoma iaio .
 -M: meimo eiso honua to honua nle kopulo a-lo m-a-nami _ m-a-nami a maha nua-ne m-efaneni-ne pe mimi-lo ko opsono-ma ia-io _
 -L: meimo heiso_1 honua to_1 honua nle kopulo a_2-lo_3 m-a_1-nami _ m-a_1-nami a_2 maha_1 nua-ne_1 m-efaneni-ne_1 pe_1 mi_1mi_1-lo_3 ko opsono-ma_1 ia_1-io _
 P: correlconn n n n n dem adv pers-n v:(Modality1)-v-v:(Chaining) _ v:(Modality1)-v-v:(Chaining) pers v v-v:(Chaining) v:(Modality1)-v-v:(Chaining) n n_(o)-n_(o)-n adv n-n:Any v-v:(Chaining) _
@@ -46,7 +46,7 @@ G: then woman elder man elder DEM2:PL together 1SG--COM ?--to_go--SEQ _ ?--to_go
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 2.2
--W: meiatouafle honua pasta tomawe a nomo siia malio _
+-W: meiatouafle honua pasta tomawe a nomo siia malio .
 -M: meiato-uafle honua pasta toma-we a nomo siia mali-o _
 -L: meiato-uaflo honua pasta toma_1-we_1 a_2 nomo_1 sipia mali-io _
 P: ?--v n n n_Npr-n:Any poss n adj v-v:(Chaining) _
@@ -57,7 +57,7 @@ G: ?--to_lay elder paster Tom--M.SG 1SG.POSS eye close to_pray--FIN _
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 2.3
--W: nomo siia malene maleaplone nemesini asei watio mi ialo eiefi mi _
+-W: nomo siia malene maleaplone nemesini asei watio mi ialo eiefi mi .
 -M: nomo siia male-ne male-aplo-ne nemesi-ni asei watio mi ialo eiefi mi _
 -L: nomo_1 sipia mali-ne_1 mali-aple-ne_1 nemesi-ni_1 asei watio mi_3 ialo eiefi_2 mi_3 _
 P: n adj v-v:(Chaining) v-v:(Aspect/Modality2)-v:(Chaining) n-n:(NounGenderNumber) n v correlconn ? v correlconn _
@@ -68,7 +68,7 @@ G: eye close to_pray--MED to_pray--PRF--MED blood--DEM2 water to_flow COMPAR COM
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 2.4
--W: asei watio mi ialo meafeaple _ a nomo solune miaiano uaflaio _
+-W: asei watio mi ialo meafeaple , a nomo solune miaiano uaflaio .
 -M: asei watio mi ialo me-afe-aple _ a nomo solu-ne miaia-no uafla-io _
 -L: asei watio mi_3 ialo m-afei-aple _ a_2 nomo_1 solu-ne_1 miaia-no_8 uaflo-io _
 P: n v correlconn ? v:(Modality1)-v-v:(Aspect/Modality2) _ pers n v-v:(Chaining) v-v:(Aspect/Modality2) v-v:(Chaining) _
@@ -79,7 +79,7 @@ G: water to_flow COMPAR COMP ?--to_jump--PRF _ 1SG eye to_fall(eye)--MED to_fain
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 2.5
--W: mine mle a mahanuane ko onoma uwo sosuawene osapo _
+-W: mine mle a mahanuane ko onoma uwo sosuawene osapo .
 -M: mine mle a mahanua-ne ko onoma u--wo sosua-we-ne o-sapo _
 -L: meinami mle a_2 maha_1nua-ne_1 ko onoma u-_1-io sosua-we_1-ne_2 o_2-sapo _
 P: adv pers pers v-v-v:(Chaining) adv adv v:(dir-)-v:(Chaining) n_Npr-n:Any-Possessive_pronoun n_(sapoi)-n:(Class) _
@@ -90,7 +90,7 @@ G: after 3PL 1SG to_take-to_carry--MED top to_house up---FIN Joshua--M.SG--POSSo
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 3.1
--W: mosuaflenami _ mouaflesene _ honua tomwolo o seilaswolo meli sumwarima iaio _
+-W: mosuaflenami , mouaflesene , honua tomwolo o seilaswolo meli sumwarima iaio .
 -M: m-osuafle-nami _ mo-uafle-se-ne _ honua tom-wo-lo o seilas-wo-lo meli sumwari-ma ia-io _
 -L: m-usiuaflo-nami _ m-uaflo-se_1-ne_1 _ honua tom-we_1-lo_3 o_3 seilas-we_1-lo_3 meli_2 sumwari-ma_1 ia_1-io _
 P: v:(Modality1)-adv-v-v:(Chaining) _ v:(Modality1)-v-v:(Aspect/Modality2)-v:(Chaining) _ n n_Npr-Noun-n n n_Npr-Noun-n pers n_Npr_toponyme-n:Any v-v:(Chaining) _
@@ -101,7 +101,7 @@ G: ?--inside-to_lay--SEQ _ ?--to_slip,_to_lay--DUR?--MED _ elder Tom--M.SG--COM 
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 3.2
--W: motor kanu pesia _ ifla motor pesia iaio _
+-W: motor kanu pesia , ifla motor pesia iaio .
 -M: motor kanu pesia _ ifla motor pesia ia-io _
 -L: motor kanu pesia _ efla motor pesia ia_1-io _
 P: n n v _ n n v v-v:(Chaining) _
@@ -112,7 +112,7 @@ G: motor canoe to_fetch _ canoe motor to_fetch to_go--FIN _
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 3.3
--W: meinami toiso snaaitia nefe antonwe motomo nunuane miowaio _
+-W: meinami toiso snaaitia nefe antonwe motomo nunuane miowaio .
 -M: meinami toiso snaaitia nefe anton-we moto-mo nu-nua-ne mio-wa-io _
 -L: meinami toiso sinaetia nefe_1 anton-we_1 motor-mo_1 nua-ne_1 mio-_1ia_1-io _
 P: adv n cardnum n n_Npr-n:Any n-n:(Class) -v-v:(Chaining) v:(dir-)-v-v:(Chaining) _
@@ -123,7 +123,7 @@ G: so_that morning five day Anton--M.SG motor--CL4 -to_carry--MED down--to_go--F
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 3.4
--W: mionami a mioafinami a efla moto uaflenaimwii _ a iowe amwii sumwarima mitetea _ heitofuno _ snaaitia nefe a nomu munweia _ heitofu nonamio a palusemi musuafleneio teio _
+-W: mionami a mioafinami a efla moto uaflenaimwii , a iowe amwii sumwarima mitetea , heitofuno ... snaaitia nefe a nomu munweia , heitofu nonamio a palusemi musuafleneio teio .
 -M: mio--nami a mio-afi-nami a efla moto uafle-nai-mwii _ a iowe a-mwii sumwari-ma mi-tete-a _ heitofu-no _ snaaitia nefe a nomu m-u-nwe-ia _ heitofu -no-nami-o a paluse-mi m-usuafle-ne-io tei-o _
 -L: mio-_1-nami a_2 mio-_1afei-nami a_2 efla motor uaflo-nai-mwii _ a_2 iowe a_1-mwii sumwari-ma_1 mi-teto-ia_2 _ heitofo-no_2 _ sinaetia nefe_1 a_2 nomu m-u_2-nwe-ia_2 _ heitofo -no_2-nami-o a_2 balu-mi_3 m-usiuaflo-ne_1-io tei_1-io _
 P: v:(dir-)-v:(Chaining) pers v:(dir-)-v-v:(Chaining) pers n n v-v:(Aspect/Modality2)-v:(GenderNumber) _ pers v v-v:(GenderNumber) n_Npr_toponyme-n:Any v:(Modality1)-v-v:(Tense) _ cardnum-n:Any _ cardnum n pers adv v:(Modality1)-v-n:(NounGenderNumber)-v:(Tense) _ cardnum n:Any-v:(Chaining)-n:(Class) pers n_(sapoi)sapo-Noun v:(Modality1)-adv-v-v:(Chaining)-v:(Chaining) v-v:(Chaining) _
@@ -134,7 +134,7 @@ G: down---SEQ 1SG down--to_jump--SEQ 1SG canoe motor to_slip,_to_lay--IRR--DEM1:
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 3.5
--W: wiwama _
+-W: wiwama .
 -M: wiwa-ma _
 -L: wiwa-ma_1 _
 P: n_Npr_toponyme-n:Any _
@@ -145,7 +145,7 @@ G: Wewak--DIR _
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 3.6
--W: mamise wiwama miofao _
+-W: mamise wiwama miofao .
 -M: m-a-mi-se wiwa-ma mio-fao _
 -L: m-a_1-mi_2-se_1 wiwa-ma_1 mio-_1fao _
 P: v:(Modality1)-v-v:(Aspect/Modality2)-v:(Aspect/Modality2) n_Npr_toponyme-n:Any v:(dir-)-v _
@@ -156,7 +156,7 @@ G: ?--to_go--?--DUR? Wewak--DIR down--to_fall _
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 3.7
--W: kalene meia _ a menenine haussikma miowaio _
+-W: kalene meia , a menenine haussikma miowaio .
 -M: kale-ne mei-a _ a me-ne-ni-ne haussik-ma mio-wa-io _
 -L: kali_1-ne_3 mei-a_1 _ a_2 m-ne_1-ni_2-ne_1 haussik-ma_1 mio-_1ia_1-io _
 P: n-Noun v:Any-v _ pers v:(Modality1)-v-v:(Aspect/Modality2)-v:(Chaining) n-n:Any v:(dir-)-v-v:(Chaining) _
@@ -167,7 +167,7 @@ G: car--? to_go_up(stream)--to_come _ 1SG ?--to_catch--?FUT.PROX--MED hospital--
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 3.8
--W: miotuaflene kapeno _ kapeno mahanuane _ menenuane omonoma musene _ helenefe iaamela _ fo mineio hausiki nuwo _ mutaano muse _ mutaano musene no touano iefeliia _
+-W: miotuaflene kapeno , kapeno mahanuane , menenuane omonoma musene , helenefe iaamela , fo mineio hausiki nuwo , mutaano muse , mutaano musene no touano iefeliia .
 -M: mio-t-uafle-ne kape-no _ kape-no mahanua-ne _ me-nenua-ne omono-ma m-u-se-ne _ helene-fe iaamela _ fo mineio hausiki nu-wo _ mutaano m-u-se _ mutaano m-u-se-ne no touano iefeliia _
 -L: mio-_1t-uaflo-ne_1 kape-no_4 _ kape-no_4 maha_1nua-ne_1 _ m-ne_1nua-ne_1 homono-ma_1 m-u_2-se_1-ne_1 _ helene-fe_1 iaamela _ fo_4 minio haussik nu-io _ mutaano m-u_2-se_1 _ mutaano m-u_2-se_1-ne_1 no_3 touano iefelia _
 P: v:(dir-)-Verb-v-v:(Chaining) n-Noun _ n-Noun v-v-v:(Chaining) _ v:(Modality1)-v-v-v:(Chaining) <Not_Sure>-n:Any v:(Modality1)-v-v:(Aspect/Modality2)-v:(Chaining) _ n_(fe)-n:(Class) v _ adv adv n v-v:(Chaining) _ v v:(Modality1)-v-v:(Aspect/Modality2) _ v v:(Modality1)-v-v:(Aspect/Modality2)-v:(Chaining) dem n_(fo) cardnum _
@@ -178,7 +178,7 @@ G: down--?--to_slip,_to_lay--MED sunday--? _ sunday--? to_take-to_carry--MED _ ?
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 3.9
--W: a touano muatetelifo imwii ieniposla ienisefo umwii tioifo umwii toseainofowo no motouinamino _
+-W: a touano muatetelifo imwii ieniposla ienisefo umwii tioifo umwii toseainofowo no motouinamino .
 -M: a touano muateteli-fo i-mwii ienipo-sla ienise-fo u-mwii tioi-fo u-mwii toseaino-fo-wo no motouinami-no _
 -L: a_2 touano muateteli-fo i-mwii ienipe-sla ieniso-fo u_2-mwii tioi-fo u_2-mwii tuasino_1-fo-io no_1 motoinami-no_6 _
 P: pers n_(fo) n-n:(Class) v-v:(GenderNumber) n-Noun n-n:(Class) v-v:(GenderNumber) cardnum-n:(Class) v-v:(GenderNumber) n_(ai)-n_(mo)-n:(Class)-v:(Chaining) n_(mo) cardnum-Noun _
@@ -189,7 +189,7 @@ G: 1SG moon august--CL2 to_go--DEM1:SG.M october--? november--CL2 to_stay--DEM1:
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 3.10
--W: no motouinaminowo mle a helefe miotauwo _
+-W: no motouinaminowo mle a helefe miotauwo .
 -M: no motouinami-no-wo mle a helefe miotau-wo _
 -L: no_1 motoinami-no_6-io mle a_2 helefe mio_2tou_1-io _
 P: n_(mo) cardnum-Noun-v:(Chaining) pers poss n v-v-v:(Chaining) _
@@ -200,7 +200,7 @@ G: week two--TEMPORAL_ou_CL--FIN DEM1:3PL.all 1SG.POSS leg to_go_down-to_cut--FI
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 4.1
--W: meinamio toulei no _ saainaminowo touleinowo waio _ heisefe balusemi sumwarima waiaio _
+-W: meinamio toulei no ( saainaminowo touleinowo waio ) heisefe balusemi sumwarima waiaio .
 -M: meinami-o toulei no _ saainami-no-wo toulei-no-wo wa--io _ heisefe baluse-mi sumwari-ma wa-ia-io _
 -L: meinami-o toulei no_1 _ saai_2nami-no_6-io toulei-no_6-io wa-_1-io _ eisefe balusi-mi_3 sumwari-ma_1 wa-_1ia_6-io _
 P: adv-n:(Class) cardnum n_(mo) _ n-adv-Noun-v:(Chaining) cardnum-Noun-n:Any v:(Modality1)-v:(Chaining) _ adv n-Noun n_Npr_toponyme-n:Any v:(Modality1)-v-v:(Chaining) _
@@ -211,7 +211,7 @@ G: after--CL10 three week _ ?-then--TEMPORAL_ou_CL--FIN three--TEMPORAL_ou_CL--F
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 4.2
--W: minio a mutaano mulusene _
+-W: minio a mutaano mulusene .
 -M: minio a mutaano mulu-se-ne _
 -L: minio a_2 mutaano mulu-se_1-ne_1 _
 P: adv pers v v-v:(Aspect/Modality2)-v:(Chaining) _
@@ -222,7 +222,7 @@ G: so_that 1SG to_stay to_stay?--DUR?--MED _
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 4.3
--W: helenefe hopalumo oplasi _
+-W: helenefe hopalumo oplasi .
 -M: helene-fe hopalu-mo oplasi _
 -L: helene-fe_1 hopalu-mo_1 oplasi _
 P: n_(fe)-n:(Class) n_(mo)-n:(Class) v _
@@ -233,7 +233,7 @@ G: leg--CL6 wound--CL4 to_dry _
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 4.4
--W: mooplasiaple _ a moni siomole moholua _ a eisefe waio _
+-W: mooplasiaple , a moni siomole moholua , a eisefe waio .
 -M: mo-oplasi-aple _ a moni siomo-le mo-holua _ a eisefe wa--io _
 -L: m-oplasi-aple _ a_2 moni siomo-le_1 m-holua _ a_2 eisefe wa-_1-io _
 P: v:(Modality1)-v-v:(Aspect/Modality2) _ pers n n-n:(Num) v:(Modality1)-v _ pers adv v:(Modality1)-v:(Chaining) _
@@ -244,7 +244,7 @@ G: ?--to_dry--PRF _ 1SG money work--PL ?--to_work _ 1SG back again--FIN _
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 5.1
--W: wamine wiwakma wamiteteaio _
+-W: wamine wiwakma wamiteteaio .
 -M: wa-m-i-ne wiwak-ma wa-mi-tetea-io _
 -L: wa-_1m-i-ne_1 wiwa-ma_1 wa-_1mi-tetoa_1-io _
 P: v:(Modality1)-v:(Modality1)-v-v:(Chaining) n_Npr_toponyme-n:Any v:(Modality1)-v:(Modality1)-v-v-v:(Chaining) _
@@ -255,7 +255,7 @@ G: back--?--to_go--MED Wewak--DIR back--up--to_arrive-to_go--FIN _
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 5.2
--W: sipimi museselaio _
+-W: sipimi museselaio .
 -M: sipi-mi m-usesela-io _
 -L: sipi-mi_1 m-usisele_1-io _
 P: n-n:(Class) v:(Modality1)-adv-v-v:(Chaining) _
@@ -266,7 +266,7 @@ G: ship--CL5 ?--inside-to_sit--FIN _
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 5.3
--W: tewalo meten _ metenoma miaaiteteaio _ kalimi museselaio _ tewalo lei _
+-W: tewalo meten , metenoma miaaiteteaio , kalimi museselaio , tewalo lei .
 -M: te-wa-lo meten _ meteno-ma miaa-itetea-io _ kali-mi m-usesela-io _ te-wa-lo lei _
 -L: te_2-ia_2-lo_4 meten _ meten-ma_1 miʔa-itetoa_1-io _ kali_1-mi_1 m-usisele_1-io _ te_2-ia_2-lo_4 lei_2 _
 P: v-v:(Tense)-v:(Tense) n_Npr_toponyme _ n_Npr_toponyme-n:Any v:(dir-)-v-v-v-v:(Chaining) _ n-n:(Class) v:(Modality1)-adv-v-v:(Chaining) _ v-v:(Tense)-v:(Tense) n_Npr_toponyme _
@@ -277,7 +277,7 @@ G: to_go--PST_yesterday--PAST Madang _ Madang--DIR crossing-to_go-to_arrive-to_g
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 5.4
--W: leima mene no kopulo waaimo _
+-W: leima mene no kopulo waaimo .
 -M: lei-ma mene no kopulo waai-mo _
 -L: lei_2-ma_1 meinami no_1 kopulo waai_1-mo_1 _
 P: n_Npr_toponyme-n:Any adv n_(mo) adv cardnum-n:(Class) _
@@ -288,7 +288,7 @@ G: Lae--DIR after week together one--CL4 _
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 5.5
--W: minami a hele iafenaale helefe menenami heisefe waiaio _
+-W: minami a hele iafenaale helefe menenami heisefe waiaio .
 -M: minami a hele iafena helefe me-ne-nami heisefe wa-ia-io _
 -L: minami a_2 hele_1 iafena helefe m-ne_1-nami eisefe wa-_1ia_6-io _
 P: adv pers n adj n v:(Modality1)-v-v:(Chaining) adv v:(Modality1)-v-v:(Chaining) _
@@ -299,7 +299,7 @@ G: then 1SG leg fake leg ?--to_catch--SEQ back back--to_go.PAST--FIN _
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 6.1
--W: wamase opsonoma teteaio _
+-W: wamase opsonoma teteaio .
 -M: wa-ma-se opsono-ma tetea-io _
 -L: wa-_1ma-se_1 opsono-ma_1 tetoa_1-io _
 P: v:(Modality1)-v-v:(Aspect/Modality2) n-n:Any v-v-v:(Chaining) _
@@ -310,7 +310,7 @@ G: back--to_go--DUR? village--DIR to_stand_up-to_go--FIN _
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 6.2
--W: mine a honu umwiina _ a fefe sinali inane o sihomo nasi_nasela _
+-W: mine a honu umwiina , a fefe sinali inane o sihomo nasi_nasela .
 -M: m-i-ne a honu u-mwii-na _ a fefe sinali inane o sihomo nasi_nasela _
 -L: m-i-ne_1 a_2 honu u_2-mwii-na_1 _ a_2 fefe sinali inane o_2 sihomo nasi_nasela _
 P: v:(Modality1)-v-v:(Chaining) pers adv v-v:(GenderNumber)-v:(Aspect/Modality2) _ pers n_(mo) n n n_(sapoi) n adv _
@@ -321,7 +321,7 @@ G: ?--to_go--MED 1SG here;there to_stay--DEM1:SG.M--?INTSFIER? _ 1SG taro sweet_
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 6.3
--W: nemle muholualimwiina fonaneli lowalo lomwiio _
+-W: nemle muholualimwiina fonaneli lowalo lomwiio .
 -M: nem-le mu-holua-li-mwii-na fonane-li lo-wa-lo lo-mwiio _
 -L: nem-le_1 mu-holua-li_2-mwii-na_1 fonane-li_1 lo_2-wa-lo_2 lo_2-mwii _
 P: pers-n:(Num) v:(dir-)-v-v:(Tense)-v:(GenderNumber)-v:(Aspect/Modality2) adv-Pro-form v-v:(Aspect/Modality2)-v:(Aspect/Modality2) v-v:(GenderNumber) _
@@ -332,7 +332,7 @@ G: all--PL up--to_work--?--DEM1:SG.M--?INTSFIER? today--? to_have--?--COP? to_be
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 6.4
--W: a lomwii yo a fali lomwii _
+-W: a lomwii yo a fali lomwii .
 -M: a lo-mwii yo a fali lo-mwii _
 -L: a_2 lo_2-mwii yo a_2 fali lo_2-mwii _
 P: pers v-v:(GenderNumber) adv pers v v-v:(GenderNumber) _
@@ -343,7 +343,7 @@ G: 1SG to_be_INSISTING--DEM1:SG.M yes 1SG COMPL to_be_INSISTING--DEM1:SG.M _
 # doc_id = 2014T1
 # doc_title = 2014T1 How Sali lost his leg (with comment from 2015.III.S12)
 # origin_s_id = 6.5
--W: waai mehelia nemehe _
+-W: waai mehelia nemehe .
 -M: waai mehe-lia nemehe _
 -L: waai_1 mehe-liia nemehe _
 P: cardnum pers-Noun pro _
