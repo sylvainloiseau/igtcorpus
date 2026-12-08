@@ -1,6 +1,13 @@
+from igtcorpus.corpusobj import Corpus, Text
 from igtcorpus.elan import ElanCorpoAfr
 from igtcorpus.emeld import Emeld
-from igtcorpus.fields import FieldMapping, check_fields, detect_languages
+from igtcorpus.fields import (
+    FieldMapping,
+    check_fields,
+    detect_languages,
+    get_prop_any_lang,
+    iter_texts,
+)
 
 
 def test_detect_languages(flex_file, eaf_file):
@@ -31,3 +38,31 @@ def test_check_fields_reports_absent_required_fields(eaf_file):
 
 def test_elan_mapping_matches_the_reader(eaf_file):
     assert check_fields(ElanCorpoAfr.read(eaf_file), FieldMapping.elan()) == []
+
+
+def test_get_prop_any_lang():
+    props = {"title-abbreviation_en": " ", "title_fr": "Titre", "title-abbreviation_fr": "T1"}
+    assert get_prop_any_lang(props, "title-abbreviation_en") == "T1"
+    assert (
+        get_prop_any_lang(
+            {"title-abbreviation_en": "E1", "title-abbreviation_fr": "F1"}, "title-abbreviation_en"
+        )
+        == "E1"
+    )
+    assert get_prop_any_lang({"title-abbreviation": "N1"}, "title-abbreviation_en") == "N1"
+    assert get_prop_any_lang({"title_fr": "Titre"}, "title-abbreviation_en") == ""
+    assert get_prop_any_lang(props, None) == ""
+
+
+def test_iter_texts_falls_back_on_other_languages():
+    texts = [
+        Text({"title-abbreviation_en": "E1", "title_en": "English"}, []),
+        Text({"title-abbreviation_fr": "F2", "title_fr": "Français"}, []),
+        Text({"title-abbreviation_en": "", "title-abbreviation_fr": "F3"}, []),
+        Text({}, []),
+    ]
+    result = [
+        (stem, title)
+        for stem, title, _ in iter_texts(Corpus({}, texts), FieldMapping.flex("tww", "en"))
+    ]
+    assert result == [("E1", "English"), ("F2", "Français"), ("F3", ""), ("3", "")]

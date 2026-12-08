@@ -141,6 +141,29 @@ def get_prop(props: Properties, key: str | None, default: str = "") -> str:
     return default
 
 
+def get_prop_any_lang(props: Properties, key: str | None) -> str:
+    """``props[key]`` if it is not empty, else the first non-empty property of the same
+    type in another language (or without language), e.g. ``title-abbreviation_fr`` when
+    ``title-abbreviation_en`` is missing or empty. ``""`` when there is none."""
+    value = get_prop(props, key).strip()
+    if value or key is None:
+        return value
+    type_ = split_key(key)[0]
+    for other, candidate in props.items():
+        if other != key and candidate is not None and split_key(other)[0] == type_:
+            value = str(candidate).strip()
+            if value:
+                _warn_once(
+                    (key, other),
+                    "Texts without property %r: using %r instead (first: %r)",
+                    key,
+                    other,
+                    value,
+                )
+                return value
+    return ""
+
+
 def morph_form(morph: Morph, morph_txt_field: str) -> str:
     """Form of a morph: ``morph_txt_field``, else ``txt``, else the first ``txt*`` property."""
     p = morph.properties
@@ -190,10 +213,14 @@ def morph_lemma(morph: Morph, fields: FieldMapping) -> str:
 
 
 def iter_texts(corpus: Corpus, fields: FieldMapping) -> Iterator[tuple[str, str, Text]]:
-    """Yield ``(file_stem, title, text)`` for each text; file stems are safe and unique."""
+    """Yield ``(file_stem, title, text)`` for each text; file stems are safe and unique.
+
+    The id and the title are looked for in other languages when the text lacks them in the
+    language of the mapping (see :func:`get_prop_any_lang`); the id falls back on the text
+    number."""
     used: set[str] = set()
     for ti, text in enumerate(corpus.get(Text)):
-        text_id = get_prop(text.properties, fields.text_id_field) or str(ti)
+        text_id = get_prop_any_lang(text.properties, fields.text_id_field) or str(ti)
         stem = safe_filename(text_id)
         if stem in used:
             n = 2
@@ -202,7 +229,7 @@ def iter_texts(corpus: Corpus, fields: FieldMapping) -> Iterator[tuple[str, str,
             LOGGER.warning("Duplicate text id %r; writing it as %r", stem, f"{stem}-{n}")
             stem = f"{stem}-{n}"
         used.add(stem)
-        yield stem, get_prop(text.properties, fields.text_name_field), text
+        yield stem, get_prop_any_lang(text.properties, fields.text_name_field), text
 
 
 def iter_sentences(text_id: str, text: Text, fields: FieldMapping) -> Iterator[SentenceView]:

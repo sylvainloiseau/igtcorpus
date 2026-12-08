@@ -34,6 +34,9 @@
 
 ### Fixes
 
+- Text writers (CoNLL-U, plain text, igtmarkdown): when a text has no (or an empty)
+  `title-abbreviation` / `title` in the meta-language, the same item in another language is
+  used (`fields.get_prop_any_lang`), instead of falling back on the text number.
 - `emeld summary` and `EmeldReader` recognised no phrase in FLEx exports
   (`<phrases><word>`), and counted them as words.
 - SAX reader: text with XML entities was truncated; empty items took the next
