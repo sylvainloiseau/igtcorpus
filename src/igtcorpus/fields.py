@@ -13,6 +13,7 @@ import re
 from collections import Counter
 from collections.abc import Collection, Iterator, Sequence
 from dataclasses import dataclass, field
+from os.path import normcase
 
 from igtcorpus.corpusobj import (
     Corpus,
@@ -222,13 +223,13 @@ def iter_texts(corpus: Corpus, fields: FieldMapping) -> Iterator[tuple[str, str,
     for ti, text in enumerate(corpus.get(Text)):
         text_id = get_prop_any_lang(text.properties, fields.text_id_field) or str(ti)
         stem = safe_filename(text_id)
-        if stem in used:
+        if normcase(stem) in used:
             n = 2
-            while f"{stem}-{n}" in used:
+            while normcase(f"{stem}-{n}") in used:
                 n += 1
             LOGGER.warning("Duplicate text id %r; writing it as %r", stem, f"{stem}-{n}")
             stem = f"{stem}-{n}"
-        used.add(stem)
+        used.add(normcase(stem))
         yield stem, get_prop_any_lang(text.properties, fields.text_name_field), text
 
 
