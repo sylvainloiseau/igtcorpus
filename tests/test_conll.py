@@ -126,6 +126,15 @@ def test_unsafe_and_duplicate_text_ids(tmp_path):
     assert all(p.parent == tmp_path for p in files)
 
 
+def test_case_variant_text_ids(tmp_path):
+    c = corpus()
+    c.sub_units.append(Text({"title-abbreviation_en": "T1-2"}, []))
+    c.sub_units.append(Text({"title-abbreviation_en": "t1"}, []))
+    files = Conll.write(c, tmp_path, fields=FieldMapping.flex("tww", "en"))
+    assert len(set(files)) == 3
+    assert all(p.is_file() for p in files)
+
+
 def test_newlines_in_values_do_not_break_rows(tmp_path):
     c = corpus()
     sentence = next(c.iter_units(Sentence))
