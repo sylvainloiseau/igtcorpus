@@ -450,6 +450,21 @@ local function source_blocks(content, blocks)
   return blocks
 end
 
+local function read_source_file(name)
+  -- Lua's io.open can fail on non-ASCII paths on Windows.
+  if pandoc.system and pandoc.system.read_file then
+    local ok, content = pcall(pandoc.system.read_file, name)
+    return ok and content or nil
+  end
+  local f = io.open(name, "r")
+  if not f then
+    return nil
+  end
+  local content = f:read("a")
+  f:close()
+  return content
+end
+
 -- The lines of the igt divs of the input files, or nil when they cannot be read.
 local function read_sources()
   local files = PANDOC_STATE and PANDOC_STATE.input_files or {}
@@ -461,12 +476,11 @@ local function read_sources()
     if name == "-" then
       return nil
     end
-    local f = io.open(name, "r")
-    if not f then
+    local content = read_source_file(name)
+    if not content then
       return nil
     end
-    source_blocks(f:read("a"), blocks)
-    f:close()
+    source_blocks(content, blocks)
   end
   return blocks
 end

@@ -1,5 +1,6 @@
 import shutil
 import subprocess
+import sys
 
 import pytest
 import yaml
@@ -587,8 +588,13 @@ def rendered_examples(path, *args, stdin=None):
 
 
 @needs_pandoc
-def test_pandoc_filter_reads_lines_verbatim(tmp_path):
-    """The filter takes the lines from the file: markup characters are not interpreted."""
+@pytest.mark.parametrize("filename", ["example.igt.md", "語.igt.md"])
+def test_pandoc_filter_reads_lines_verbatim(tmp_path, filename):
+    """Read the file verbatim, including when its name contains non-ASCII characters."""
+    if sys.platform == "win32" and not filename.isascii():
+        version = subprocess.check_output(["pandoc", "--version"]).split()[1]
+        if tuple(map(int, version.split(b".")[:3])) < (3, 7, 1):
+            pytest.skip("Reading Unicode paths on Windows requires pandoc.system.read_file")
     c = corpus()
     s = next(c.iter_units(Sentence))
     s.sub_units = [Word({}, [Morph({"pos": v, "gls": v})]) for v in VERBATIM]
@@ -603,6 +609,7 @@ def test_pandoc_filter_reads_lines_verbatim(tmp_path):
         morph_pos_field="pos", morph_gloss_field="gls", sentence_ft_field="gls_en"
     )
     [f] = IgtMarkdown.write(c, tmp_path, fields=fields, align="morph", setting="s:m,g:m,t")
+    f = f.rename(tmp_path / filename)
     examples = rendered_examples(f, "-M", "igt-smallcaps=false", "-M", "igt-columns=1000")
     assert len(examples) == 1 + len(firsts)
     expected = [VERBATIM] + [v.split(" ") for v in firsts]
